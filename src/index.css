@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+:root {
+  /* Esperanza Club brand tokens sampled from PageLogo.jpeg & PageLogo.png */
+  --esp-bg-deep: #22090e;
+  --esp-bg-burgundy: #481820;
+  --esp-bg-wine: #582028;
+  --esp-surface: #300f16;
+  --esp-surface-elevated: #3d141c;
+  --esp-ivory: #f5eee8;
+  --esp-ivory-muted: #c9b9b2;
+  --esp-rose: #d46d77;
+  --esp-rose-bright: #e4848e;
+  --esp-rose-border: rgba(212, 109, 119, 0.28);
+
+  /* Fonts (self-hosted via @fontsource) */
+  --font-display-en: "Unbounded", "Syne", system-ui, sans-serif;
+  --font-accent-en: "Syne", system-ui, sans-serif;
+  --font-body-en: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display-ar: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-body-ar: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
+  background-color: var(--esp-bg-deep);
+  color: var(--esp-ivory);
+  font-family: var(--font-body-en);
+}
+
+html[lang="ar"] {
+  font-family: var(--font-body-ar);
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background-color: var(--esp-bg-deep);
+  color: var(--esp-ivory);
+}
+
+.font-display {
+  font-family: var(--font-display-en);
+}
+html[lang="ar"] .font-display {
+  font-family: var(--font-display-ar);
+}
+
+.font-accent {
+  font-family: var(--font-accent-en);
+}
+html[lang="ar"] .font-accent {
+  font-family: var(--font-display-ar);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.snap-section {
+  min-height: 100svh;
+  scroll-snap-align: start;
+  position: relative;
+}
+
+/* Sharp outline typography utility for layered hero wordmark */
+.text-outline-ivory {
+  -webkit-text-stroke: 1.5px rgba(245, 238, 232, 0.24);
+  color: transparent;
+}
+
+.text-outline-rose {
+  -webkit-text-stroke: 1.5px rgba(212, 109, 119, 0.52);
+  color: transparent;
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #1a070b;
+}
+::-webkit-scrollbar-thumb {
+  background: #61242f;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d46d77;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+    scroll-snap-type: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
