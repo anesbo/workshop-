@@ -16,144 +16,144 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
   const [openFormSignal, setOpenFormSignal] = useState(0);
 
   const activeIdxRef = useRef(0);
-  const isAnimatingRef = useRef(false);
+  const isProgrammaticRef = useRef(false);
   const scrollObjRef = useRef({ y: 0 });
-  const touchStartYRef = useRef<number | null>(null);
-  const touchBlockedRef = useRef(false);
+  const settleTimerRef = useRef<number | null>(null);
+  const isTouchingRef = useRef(false);
 
-  const goToSection = useCallback((targetIdx: number) => {
-    const clamped = Math.max(0, Math.min(SECTION_IDS.length - 1, targetIdx));
-    const targetEl = document.getElementById(SECTION_IDS[clamped]);
-    if (!targetEl) return;
-
-    const prevIdx = activeIdxRef.current;
-    activeIdxRef.current = clamped;
-    setActiveIndex(clamped);
-
-    isAnimatingRef.current = true;
-    gsap.killTweensOf(scrollObjRef.current);
-
-    // Lightweight opacity fade only (no heavy section transform that causes WebGL/video frame hitch)
-    if (prevIdx !== clamped) {
-      gsap.fromTo(
-        targetEl,
-        { opacity: 0.42 },
-        { opacity: 1, duration: 0.38, ease: 'power2.out', clearProps: 'opacity' },
-      );
+  const cancelAutoSnap = useCallback(() => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
     }
-
-    const targetTop = targetEl.offsetTop;
-    scrollObjRef.current.y = window.scrollY;
-
-    gsap.to(scrollObjRef.current, {
-      y: targetTop,
-      duration: 0.5,
-      ease: 'power3.out',
-      onUpdate: () => {
-        window.scrollTo(0, scrollObjRef.current.y);
-      },
-      onComplete: () => {
-        window.setTimeout(() => {
-          isAnimatingRef.current = false;
-        }, 70);
-      },
-    });
+    if (isProgrammaticRef.current) {
+      gsap.killTweensOf(scrollObjRef.current);
+      isProgrammaticRef.current = false;
+    }
   }, []);
 
-  // Directional wheel & touch section snapping
+  const goToSection = useCallback(
+    (targetIdx: number) => {
+      const clamped = Math.max(0, Math.min(SECTION_IDS.length - 1, targetIdx));
+      const targetEl = document.getElementById(SECTION_IDS[clamped]);
+      if (!targetEl) return;
+
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+
+      const prevIdx = activeIdxRef.current;
+      activeIdxRef.current = clamped;
+      setActiveIndex(clamped);
+
+      gsap.killTweensOf(scrollObjRef.current);
+      isProgrammaticRef.current = true;
+
+      if (prevIdx !== clamped) {
+        gsap.fromTo(
+          targetEl,
+          { opacity: 0.55 },
+          { opacity: 1, duration: 0.34, ease: 'power2.out', clearProps: 'opacity' },
+        );
+      }
+
+      const targetTop = targetEl.offsetTop;
+      scrollObjRef.current.y = window.scrollY;
+
+      gsap.to(scrollObjRef.current, {
+        y: targetTop,
+        duration: 0.48,
+        ease: 'power3.out',
+        onUpdate: () => {
+          window.scrollTo(0, scrollObjRef.current.y);
+        },
+        onComplete: () => {
+          window.setTimeout(() => {
+            isProgrammaticRef.current = false;
+          }, 80);
+        },
+      });
+    },
+    [],
+  );
+
+  // Native smooth scrolling with NO gesture hijacking:
+  // Once scrolling stops for 1 second, smoothly auto-align to the closest section.
   useEffect(() => {
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) < 12) return;
-
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.closest('[data-allow-inner-scroll="true"]'))
-      ) {
-        return;
-      }
-
-      e.preventDefault();
-      if (isAnimatingRef.current) return;
-
-      const direction = e.deltaY > 0 ? 1 : -1;
-      const next = activeIdxRef.current + direction;
-      if (next !== activeIdxRef.current && next >= 0 && next < SECTION_IDS.length) {
-        goToSection(next);
-      }
+    const findClosestSectionIndex = (): number => {
+      const currentY = window.scrollY;
+      let closestIdx = 0;
+      let minDist = Infinity;
+      SECTION_IDS.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const dist = Math.abs(el.offsetTop - currentY);
+        if (dist < minDist) {
+          minDist = dist;
+          closestIdx = idx;
+        }
+      });
+      return closestIdx;
     };
 
-    const onTouchStart = (e: TouchEvent) => {
-      const target = e.target as HTMLElement | null;
-      // Never hijack touch drags inside the interactive 3D Globe / Venue canvas or scrollable expanded cards
-      if (
-        target &&
-        (target.closest('[data-globe-interactive="true"]') ||
-          target.closest('[data-allow-inner-scroll="true"]'))
-      ) {
-        touchBlockedRef.current = true;
-        touchStartYRef.current = null;
-        return;
+    const scheduleSnap = () => {
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
       }
-      touchBlockedRef.current = false;
-      touchStartYRef.current = e.touches[0]?.clientY ?? null;
+      settleTimerRef.current = window.setTimeout(() => {
+        settleTimerRef.current = null;
+        if (isTouchingRef.current || isProgrammaticRef.current) return;
+
+        const closestIdx = findClosestSectionIndex();
+        const closestEl = document.getElementById(SECTION_IDS[closestIdx]);
+        if (!closestEl) return;
+
+        // Only glide if not already aligned within 4px
+        if (Math.abs(closestEl.offsetTop - window.scrollY) > 4) {
+          goToSection(closestIdx);
+        }
+      }, 1000);
     };
 
-    const onTouchEnd = (e: TouchEvent) => {
-      if (touchBlockedRef.current || touchStartYRef.current === null || isAnimatingRef.current) {
-        touchBlockedRef.current = false;
-        return;
+    const onScroll = () => {
+      if (isProgrammaticRef.current) return;
+      const closestIdx = findClosestSectionIndex();
+      if (closestIdx !== activeIdxRef.current) {
+        activeIdxRef.current = closestIdx;
+        setActiveIndex(closestIdx);
       }
-      const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-      const deltaY = touchStartYRef.current - endY;
-      touchStartYRef.current = null;
-
-      if (Math.abs(deltaY) < 52) return;
-      const direction = deltaY > 0 ? 1 : -1;
-      const next = activeIdxRef.current + direction;
-      if (next >= 0 && next < SECTION_IDS.length) {
-        goToSection(next);
-      }
+      scheduleSnap();
     };
 
-    window.addEventListener('wheel', onWheel, { passive: false });
+    // Interruptible motion: if user touches or wheels during an auto-snap, yield immediately
+    const onUserInterrupt = () => {
+      cancelAutoSnap();
+    };
+
+    const onTouchStart = () => {
+      isTouchingRef.current = true;
+      cancelAutoSnap();
+    };
+
+    const onTouchEnd = () => {
+      isTouchingRef.current = false;
+      scheduleSnap();
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', onUserInterrupt, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
 
     return () => {
-      window.removeEventListener('wheel', onWheel);
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onUserInterrupt);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
     };
-  }, [goToSection]);
-
-  // Keep activeIndex synced if scrolled programmatically
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (isAnimatingRef.current) return;
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        const topId = visible[0]?.target.id;
-        const idx = SECTION_IDS.indexOf(topId as (typeof SECTION_IDS)[number]);
-        if (idx >= 0) {
-          activeIdxRef.current = idx;
-          setActiveIndex(idx);
-        }
-      },
-      { threshold: [0.45, 0.7] },
-    );
-
-    SECTION_IDS.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, []);
+  }, [goToSection, cancelAutoSnap]);
 
   const handleSelectWorkshopToRegister = (workshopId: WorkshopId) => {
     setPreselectedWorkshop(workshopId);

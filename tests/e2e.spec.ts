@@ -17,11 +17,13 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     await expect(page.locator('header a[href="/admin"]')).toHaveCount(0);
     await expect(page.locator('#hero [data-glass-tile]')).toHaveCount(6);
 
-    // 2. Scroll to Section 2 (#location) & verify Navbar hides + zero-lag 3D zoom
+    // 2. Scroll partially past Hero -> wait 1s after scroll ends -> auto-aligns smoothly to Section 2 (#location)
     await expect(page.locator('header')).toHaveAttribute('data-visible', 'true');
-    await page.mouse.wheel(0, 80);
-    await page.waitForTimeout(850);
+    await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 0.65)));
+    await page.waitForTimeout(1650);
     await expect(page.locator('header')).toHaveAttribute('data-visible', 'false');
+    const locTop = await page.locator('#location').evaluate((el) => Math.abs(el.getBoundingClientRect().top));
+    expect(locTop).toBeLessThanOrEqual(6);
 
     await page.getByTestId('location-zoom-btn').click();
     const venueMarker = page.getByTestId('area-venue-marker');
@@ -31,8 +33,8 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     await page.waitForTimeout(650);
 
     // 3. Scroll to Section 3 (#workshops) -> click AI Prompting -> nearly full-screen card zoom
-    await page.mouse.wheel(0, 80);
-    await page.waitForTimeout(850);
+    await page.locator('#workshops').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(450);
 
     const aiCard = page.getByTestId('video-card-ai-prompting');
     await aiCard.click();
