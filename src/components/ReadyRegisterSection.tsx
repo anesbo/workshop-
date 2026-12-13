@@ -74,20 +74,20 @@ export function ReadyRegisterSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forceOpenFormSignal]);
 
-  // Slide the ENTIRE 200%-wide page smoothly to the LEFT, pulling the Form right into the viewport!
+  // Slide the ENTIRE 200%-wide page smoothly to the LEFT with silky easy-ease + gentle settle bump
   const slideToForm = () => {
     setIsFormOpen(true);
     if (!trackRef.current) return;
     gsap.to(trackRef.current, {
       xPercent: -50,
-      duration: 0.48,
-      ease: 'power3.inOut',
+      duration: 0.6,
+      ease: 'back.out(1.1)',
     });
     if (formCardRef.current) {
       gsap.fromTo(
         formCardRef.current,
-        { opacity: 0.35, scale: 0.97 },
-        { opacity: 1, scale: 1, duration: 0.42, delay: 0.14, ease: 'power3.out' },
+        { opacity: 0.3, scale: 0.96, y: 12 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.5, delay: 0.12, ease: 'back.out(1.22)' },
       );
     }
   };
@@ -97,8 +97,8 @@ export function ReadyRegisterSection({
     if (!trackRef.current) return;
     gsap.to(trackRef.current, {
       xPercent: 0,
-      duration: 0.38,
-      ease: 'power3.inOut',
+      duration: 0.48,
+      ease: 'back.out(1.08)',
     });
   };
 
@@ -511,13 +511,13 @@ export function ReadyRegisterSection({
                   </div>
                 </fieldset>
 
-                {/* Lunch Reservation Checkbox (Optional 200 DA — Paid upon arrival) */}
+                {/* Calm, Eye-Pleasing Lunch Reservation Card (Optional 200 DA — Paid upon arrival) */}
                 <label
                   htmlFor="wantsLunch"
-                  className={`mt-4 flex cursor-pointer items-start gap-3.5 rounded-xl border p-3.5 transition-colors duration-150 ${
+                  className={`group mt-5 flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition-all duration-300 ease-out sm:p-5 ${
                     wantsLunch
-                      ? 'border-[#D46D77] bg-[#D46D77]/15'
-                      : 'border-white/15 bg-[#13131A] hover:border-[#D46D77]/45'
+                      ? 'border-[#D46D77]/40 bg-[#D46D77]/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]'
                   }`}
                 >
                   <input
@@ -526,15 +526,32 @@ export function ReadyRegisterSection({
                     type="checkbox"
                     checked={wantsLunch}
                     onChange={(e) => setWantsLunch(e.target.checked)}
-                    className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-[#D46D77]"
+                    className="sr-only"
                   />
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-sm font-semibold text-white">
-                        <Utensils className="h-4 w-4 text-[#D46D77] stroke-[1.75]" />
-                        <span>{t.form.lunchTitle}</span>
+
+                  {/* Soft icon medallion */}
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors duration-300 ${
+                      wantsLunch
+                        ? 'border-[#D46D77]/35 bg-[#D46D77]/15 text-[#E8A0A7]'
+                        : 'border-white/10 bg-white/[0.04] text-zinc-400 group-hover:text-zinc-200'
+                    }`}
+                  >
+                    <Utensils className="h-5 w-5 stroke-[1.6]" />
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-zinc-100">
+                        {t.form.lunchTitle}
                       </span>
-                      <span className="font-mono-tabular rounded-md border border-[#D46D77]/45 bg-[#D46D77]/15 px-2.5 py-0.5 text-xs font-semibold text-white">
+                      <span
+                        className={`font-mono-tabular rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-300 ${
+                          wantsLunch
+                            ? 'bg-[#D46D77]/20 text-[#F1C1C6]'
+                            : 'bg-white/[0.06] text-zinc-400'
+                        }`}
+                      >
                         {t.form.lunchPriceBadge}
                       </span>
                     </div>
@@ -542,6 +559,24 @@ export function ReadyRegisterSection({
                       {t.form.lunchDesc}
                     </p>
                   </div>
+
+                  {/* Calm tactile pill toggle switch */}
+                  <span
+                    aria-hidden="true"
+                    className={`relative flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300 ${
+                      wantsLunch
+                        ? 'border-[#D46D77]/50 bg-[#D46D77]/75'
+                        : 'border-white/15 bg-white/10'
+                    }`}
+                  >
+                    <span
+                      className={`h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out ${
+                        wantsLunch
+                          ? 'translate-x-5 rtl:-translate-x-5'
+                          : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
                 </label>
 
                 {serverError && (

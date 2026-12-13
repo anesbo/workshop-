@@ -143,13 +143,6 @@ export function HeroSection({ onNavigateSection }: HeroSectionProps) {
             {t.hero.topLeftPhrases[phraseIdx]}
           </p>
         </div>
-
-        <span
-          data-hero-meta
-          className="hidden rounded-full border border-white/15 bg-black/60 px-3.5 py-1.5 font-mono-tabular text-[11px] tracking-widest text-zinc-300 uppercase backdrop-blur-xs sm:inline-block"
-        >
-          {t.hero.hintClick}
-        </span>
       </div>
 
       {/* CENTERPIECE: Giant Sharp Club Name BEHIND the Esperanza Logo */}

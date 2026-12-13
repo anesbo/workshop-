@@ -17,6 +17,7 @@ interface VideoShowcaseSectionProps {
 export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowcaseSectionProps) {
   const { t, lang, isRtl } = useLanguage();
   const [expandedId, setExpandedId] = useState<WorkshopId | null>(null);
+  const headerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const detailsRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -43,58 +44,84 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
     return () => window.removeEventListener('keydown', onKey);
   }, [expandedId]);
 
-  // GSAP in-place zoom & UX-motion choreography (320ms ease-out open, 180ms ease-in close)
+  // GSAP choreography: Fade Section 3 header UPWARD & zoom clicked card nearly full-screen with subtle settle bump!
   useEffect(() => {
+    if (headerRef.current) {
+      if (expandedId) {
+        gsap.to(headerRef.current, {
+          y: -44,
+          opacity: 0,
+          height: 0,
+          marginBottom: 0,
+          duration: 0.32,
+          ease: 'power2.inOut',
+        });
+      } else {
+        gsap.to(headerRef.current, {
+          y: 0,
+          opacity: 1,
+          height: 'auto',
+          marginBottom: 32,
+          duration: 0.38,
+          ease: 'back.out(1.2)',
+        });
+      }
+    }
+
     cards.forEach(({ workshop }) => {
       const cardEl = cardRefs.current[workshop.id];
       const detailsEl = detailsRefs.current[workshop.id];
       if (!cardEl) return;
 
       const isExpanded = expandedId === workshop.id;
-      const isSiblingDimmed = expandedId !== null && !isExpanded;
+      const isSiblingHidden = expandedId !== null && !isExpanded;
 
       if (isExpanded) {
-        // Zoom existing card in place (ux-motion #8: 340ms ease-out)
-        gsap.to(cardEl, {
-          scale: 1.015,
-          opacity: 1,
-          duration: 0.34,
-          ease: 'power3.out',
-        });
+        // Silky easy-ease zoom with gentle end settle bump (ux-motion ~360ms)
+        gsap.fromTo(
+          cardEl,
+          { scale: 0.94 },
+          {
+            scale: 1,
+            opacity: 1,
+            duration: 0.42,
+            ease: 'back.out(1.2)',
+          },
+        );
         if (detailsEl) {
           gsap.fromTo(
             detailsEl,
-            { opacity: 0, y: 14 },
-            { opacity: 1, y: 0, duration: 0.3, delay: 0.08, ease: 'power3.out' },
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 0.34, delay: 0.1, ease: 'back.out(1.2)' },
           );
           const staggerItems = detailsEl.querySelectorAll('[data-detail-stagger]');
           gsap.fromTo(
             staggerItems,
-            { opacity: 0, y: 10 },
+            { opacity: 0, y: 12 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.28,
-              stagger: 0.04,
-              delay: 0.1,
+              duration: 0.3,
+              stagger: 0.045,
+              delay: 0.12,
               ease: 'power2.out',
             },
           );
         }
-      } else if (isSiblingDimmed) {
+      } else if (isSiblingHidden) {
         gsap.to(cardEl, {
-          scale: 0.96,
-          opacity: 0.55,
-          duration: 0.28,
-          ease: 'power2.out',
+          scale: 0.9,
+          opacity: 0,
+          duration: 0.22,
+          ease: 'power2.in',
         });
       } else {
-        // Fast closing back to resting state (ux-motion #18: 180ms ease-in-out)
+        // Fast closing back to dual-card grid with soft bump
         gsap.to(cardEl, {
           scale: 1,
           opacity: 1,
-          duration: 0.18,
-          ease: 'power2.inOut',
+          duration: 0.3,
+          ease: 'back.out(1.18)',
         });
       }
     });
@@ -106,11 +133,11 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
   return (
     <section
       id="workshops"
-      className="snap-section relative flex min-h-svh w-full flex-col justify-center bg-[#050507] px-5 pt-24 pb-16 text-white sm:px-8"
+      className="snap-section relative flex min-h-svh w-full flex-col justify-center overflow-hidden bg-[#050507] px-4 pt-20 pb-8 text-white sm:px-8"
     >
-      <div className="mx-auto w-full max-w-7xl">
-        {/* Section Header */}
-        <div className="max-w-2xl">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center">
+        {/* Section Header — Fades UPWARD and collapses when a card zooms nearly full-screen */}
+        <div ref={headerRef} className="mb-8 max-w-2xl overflow-hidden">
           <p className="font-mono-tabular text-xs font-semibold tracking-[0.22em] text-[#D46D77] uppercase">
             03 / 04 · {t.showcase.eyebrow}
           </p>
@@ -122,11 +149,15 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
           </p>
         </div>
 
-        {/* Two In-Place Expanding Video Cards (NO popup modal window!) */}
-        <div className="mt-8 flex flex-col gap-5 lg:flex-row lg:items-stretch">
+        {/* Two In-Place Video Cards — clicked card zooms NEARLY FULL SCREEN without disappearing */}
+        <div
+          className={`flex flex-col lg:flex-row lg:items-stretch ${
+            expandedId ? 'gap-0' : 'gap-5'
+          }`}
+        >
           {cards.map((card) => {
             const isExpanded = expandedId === card.workshop.id;
-            const isSiblingCollapsed = expandedId !== null && !isExpanded;
+            const isSiblingHidden = expandedId !== null && !isExpanded;
 
             return (
               <div
@@ -140,7 +171,8 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                   if (!isExpanded) setExpandedId(card.workshop.id);
                 }}
                 role="button"
-                tabIndex={0}
+                tabIndex={isSiblingHidden ? -1 : 0}
+                aria-hidden={isSiblingHidden}
                 onKeyDown={(e) => {
                   if ((e.key === 'Enter' || e.key === ' ') && !isExpanded) {
                     e.preventDefault();
@@ -149,17 +181,17 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                 }}
                 style={{
                   transition:
-                    'flex-grow 340ms cubic-bezier(0.16, 1, 0.3, 1), min-height 340ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease',
+                    'flex-grow 380ms cubic-bezier(0.22, 1.15, 0.36, 1), min-height 380ms cubic-bezier(0.22, 1.15, 0.36, 1), max-width 360ms ease, border-color 220ms ease',
                 }}
                 className={`group relative overflow-hidden rounded-2xl border bg-[#0D0D11] text-start outline-none focus-visible:ring-2 focus-visible:ring-[#D46D77] ${
                   isExpanded
-                    ? 'min-h-[460px] flex-[3.4] cursor-default border-[#D46D77] shadow-[0_24px_64px_rgba(212,109,119,0.22)] lg:min-h-[500px]'
-                    : isSiblingCollapsed
-                      ? 'min-h-[200px] flex-[0.75] cursor-pointer border-white/15 hover:opacity-85 lg:min-h-[500px]'
-                      : 'min-h-[340px] flex-1 cursor-pointer border-white/15 hover:border-[#D46D77]/75 lg:min-h-[420px]'
+                    ? 'min-h-[78svh] w-full flex-1 cursor-default border-[#D46D77] shadow-[0_28px_80px_rgba(212,109,119,0.22)]'
+                    : isSiblingHidden
+                      ? 'pointer-events-none h-0 min-h-0 max-w-0 flex-[0] border-0 opacity-0'
+                      : 'min-h-[320px] flex-1 cursor-pointer border-white/15 hover:border-[#D46D77]/75 lg:min-h-[420px]'
                 }`}
               >
-                {/* Auto-looped, muted, strictly non-controllable HD video staying visible the whole time */}
+                {/* Auto-looped, muted, strictly non-controllable HD video */}
                 <video
                   src={card.videoSrc}
                   autoPlay
@@ -171,25 +203,25 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                   tabIndex={-1}
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out ${
-                    isExpanded ? 'scale-[1.04] opacity-40' : 'opacity-85 group-hover:scale-[1.03]'
+                    isExpanded ? 'scale-[1.03] opacity-45' : 'opacity-85 group-hover:scale-[1.03]'
                   }`}
                 />
 
-                {/* Contrast scrim */}
+                {/* Contrast Scrim */}
                 <div
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
                     isExpanded
-                      ? 'bg-gradient-to-t from-black/95 via-black/80 to-black/55'
-                      : 'bg-gradient-to-t from-black/95 via-black/45 to-black/25'
+                      ? 'bg-gradient-to-t from-black/95 via-black/75 to-black/45'
+                      : 'bg-gradient-to-t from-black/95 via-black/45 to-black/20'
                   }`}
                 />
 
                 {/* Card Content Layer */}
-                <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-7">
-                  {/* Top Bar: Track Tag + Expand / Collapse Trigger */}
+                <div className="relative z-10 flex h-full min-h-[inherit] flex-col justify-between p-5 sm:p-8">
+                  {/* Top Bar */}
                   <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-md border border-white/20 bg-black/75 px-2.5 py-1 font-mono-tabular text-[11px] font-medium tracking-wider text-white backdrop-blur-xs">
+                    <span className="rounded-md border border-white/20 bg-black/75 px-3 py-1 font-mono-tabular text-[11px] font-medium tracking-wider text-white backdrop-blur-xs">
                       {card.tag[lang]}
                     </span>
 
@@ -202,7 +234,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                           setExpandedId(null);
                         }}
                         aria-label={t.showcase.collapse}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/25 bg-black/80 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs transition-colors hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-white/25 bg-black/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs transition-colors hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black"
                       >
                         <Minimize2 className="h-3.5 w-3.5" />
                         <span>{t.showcase.collapse}</span>
@@ -214,18 +246,14 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                     )}
                   </div>
 
-                  {/* Title & Existing Short Text (scales SMALLER smoothly when zoomed!) + Expanded Text */}
-                  <div className="mt-auto pt-6">
+                  {/* Existing Text (shrinks smoothly when zoomed) + Expanded Rich Details */}
+                  <div className="mt-auto pt-8">
                     <h3
                       style={{
-                        transition: 'font-size 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+                        transition: 'font-size 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
                       }}
                       className={`font-display font-bold text-white ${
-                        isExpanded
-                          ? 'text-lg sm:text-xl'
-                          : isSiblingCollapsed
-                            ? 'text-base sm:text-lg'
-                            : 'text-2xl sm:text-3xl'
+                        isExpanded ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
                       }`}
                     >
                       {card.workshop.title[lang]}
@@ -233,59 +261,60 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
 
                     <p
                       style={{
-                        transition: 'font-size 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+                        transition: 'font-size 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
                       }}
-                      className={`mt-1.5 text-zinc-300 ${
-                        isExpanded ? 'text-xs sm:text-sm text-[#D46D77]' : 'text-sm sm:text-base'
+                      className={`mt-1.5 ${
+                        isExpanded
+                          ? 'text-xs sm:text-sm font-medium text-[#D46D77]'
+                          : 'text-sm sm:text-base text-zinc-300'
                       }`}
                     >
                       {card.workshop.tagline[lang]}
                     </p>
 
-                    {/* Expanded Rich Workshop Details (staggered in via GSAP inside the SAME card!) */}
                     {isExpanded ? (
                       <div
                         ref={(el) => {
                           detailsRefs.current[card.workshop.id] = el;
                         }}
                         data-testid={`expanded-details-${card.workshop.id}`}
-                        className="mt-4 space-y-4 border-t border-white/15 pt-4"
+                        className="mt-5 space-y-5 border-t border-white/15 pt-5"
                       >
                         <p
                           data-detail-stagger
-                          className="max-w-3xl text-sm leading-relaxed text-zinc-200"
+                          className="max-w-3xl text-sm leading-relaxed text-zinc-200 sm:text-base"
                         >
                           {card.workshop.description[lang]}
                         </p>
 
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                           <div data-detail-stagger className="md:col-span-2">
                             <p className="font-mono-tabular text-[11px] font-semibold tracking-wider text-[#D46D77] uppercase">
                               {t.showcase.curriculum}
                             </p>
-                            <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                            <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                               {card.workshop.outcomes[lang].map((item) => (
                                 <li
                                   key={item}
-                                  className="flex items-start gap-2 text-xs leading-relaxed text-zinc-200"
+                                  className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-200"
                                 >
-                                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D46D77] stroke-[2.2]" />
+                                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#D46D77] stroke-[2.2]" />
                                   <span>{item}</span>
                                 </li>
                               ))}
                             </ul>
                           </div>
 
-                          <div data-detail-stagger className="flex flex-col justify-between gap-3">
+                          <div data-detail-stagger className="flex flex-col justify-between gap-4">
                             <div>
                               <p className="font-mono-tabular text-[11px] font-semibold tracking-wider text-[#D46D77] uppercase">
                                 {t.showcase.tools}
                               </p>
-                              <div className="mt-2 flex flex-wrap gap-1.5">
+                              <div className="mt-2.5 flex flex-wrap gap-2">
                                 {card.workshop.tools.map((tool) => (
                                   <span
                                     key={tool}
-                                    className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white"
+                                    className="rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white"
                                   >
                                     {tool}
                                   </span>
@@ -293,7 +322,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                               </div>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+                            <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
                               <span className="inline-flex items-center gap-1.5 font-mono-tabular">
                                 <Calendar className="h-3.5 w-3.5 text-[#D46D77]" />
                                 {t.showcase.datesBadge}
@@ -308,7 +337,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
 
                         <div
                           data-detail-stagger
-                          className="flex flex-wrap items-center justify-end gap-3 pt-2"
+                          className="flex flex-wrap items-center justify-end gap-3 border-t border-white/10 pt-4"
                         >
                           <button
                             type="button"
@@ -317,7 +346,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                               e.stopPropagation();
                               onSelectWorkshopToRegister(card.workshop.id);
                             }}
-                            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D46D77] px-5 py-2.5 text-sm font-semibold text-black transition-transform duration-150 hover:bg-[#EB8490] active:scale-[0.98]"
+                            className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#D46D77] px-6 py-2.5 text-sm font-semibold text-black transition-transform duration-150 hover:bg-[#EB8490] active:scale-[0.98]"
                           >
                             <span>{t.showcase.registerThis}</span>
                             <ArrowIcon className="h-4 w-4" />

@@ -30,14 +30,15 @@ export function HomePage() {
     isAnimatingRef.current = true;
     const prevEl = prevIdx !== clamped ? document.getElementById(SECTION_IDS[prevIdx]) : null;
 
-    // Fade outgoing section subtly & fade entering section in crisply with GSAP (360-420ms)
+    // Smooth easy-ease fade & subtle tactile end-bump on the entering section
+    const dir = clamped >= prevIdx ? 1 : -1;
     if (prevEl) {
-      gsap.to(prevEl, { opacity: 0.35, duration: 0.24, ease: 'power2.in' });
+      gsap.to(prevEl, { opacity: 0.28, duration: 0.26, ease: 'power2.inOut' });
     }
     gsap.fromTo(
       targetEl,
-      { opacity: 0.22 },
-      { opacity: 1, duration: 0.44, delay: 0.08, ease: 'power3.out' },
+      { opacity: 0.2, y: dir * 22 },
+      { opacity: 1, y: 0, duration: 0.54, delay: 0.08, ease: 'back.out(1.3)' },
     );
 
     const targetTop = targetEl.offsetTop;
@@ -45,13 +46,13 @@ export function HomePage() {
 
     gsap.to(scrollObj, {
       y: targetTop,
-      duration: 0.56,
-      ease: 'power3.inOut',
+      duration: 0.62,
+      ease: 'power2.inOut',
       onUpdate: () => {
         window.scrollTo(0, scrollObj.y);
       },
       onComplete: () => {
-        if (prevEl) gsap.set(prevEl, { opacity: 1 });
+        if (prevEl) gsap.set(prevEl, { opacity: 1, y: 0 });
         window.setTimeout(() => {
           isAnimatingRef.current = false;
         }, 120);

@@ -453,6 +453,7 @@ export function LocationSection() {
 
     const initW = Math.max(320, container.clientWidth || window.innerWidth);
     const initH = Math.max(480, container.clientHeight || window.innerHeight);
+    const initAspect = initW / initH;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(initW, initH);
     renderer.setClearColor(0x000000, 0);
@@ -465,9 +466,17 @@ export function LocationSection() {
     renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
+    // Responsive camera distance so the ENTIRE 3D globe & 3D venue fit cleanly inside portrait mobile screens
+    const getGlobeCamZ = (aspect: number) =>
+      aspect < 1 ? Math.min(11.2, 5.8 / Math.max(0.42, aspect * 0.96)) : 5.6;
+    const getAreaCamPos = (aspect: number) =>
+      aspect < 1
+        ? { y: 4.1, z: Math.min(10.5, 5.6 / Math.max(0.45, aspect * 0.92)) }
+        : { y: 2.75, z: 5.25 };
+
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
-    camera.position.set(0, 0.25, 5.4);
+    const camera = new THREE.PerspectiveCamera(40, initAspect, 0.1, 100);
+    camera.position.set(0, 0.2, getGlobeCamZ(initAspect));
 
     // Architectural studio 3-point lighting
     const ambient = new THREE.AmbientLight(0xffffff, 0.85);
@@ -617,14 +626,15 @@ export function LocationSection() {
         });
       }
 
+      const areaCam = getAreaCamPos(camera.aspect);
       const tl = gsap.timeline();
       tl.to(globeGroup.rotation, {
         y: targetInitialY,
         x: 0.48,
-        duration: 0.55,
+        duration: 0.52,
         ease: 'power2.inOut',
       })
-        .to(camera.position, { z: 2.5, y: 0.3, duration: 0.55, ease: 'power2.in' }, '<')
+        .to(camera.position, { z: 2.5, y: 0.3, duration: 0.52, ease: 'power2.in' }, '<')
         .add(() => {
           globeGroup.visible = false;
           haloRing.visible = false;
@@ -634,14 +644,14 @@ export function LocationSection() {
         })
         .to(camera.position, {
           x: 0,
-          y: 2.75,
-          z: 5.15,
+          y: areaCam.y,
+          z: areaCam.z,
           duration: 0.72,
-          ease: 'power3.out',
+          ease: 'back.out(1.18)',
         })
         .to(
           areaGroup.scale,
-          { x: 1, y: 1, z: 1, duration: 0.68, ease: 'back.out(1.2)' },
+          { x: 1, y: 1, z: 1, duration: 0.68, ease: 'back.out(1.25)' },
           '<',
         );
     };
@@ -656,18 +666,18 @@ export function LocationSection() {
         gsap.to(headerOverlayRef.current, {
           y: 0,
           opacity: 1,
-          duration: 0.36,
-          delay: 0.16,
-          ease: 'power3.out',
+          duration: 0.38,
+          delay: 0.14,
+          ease: 'back.out(1.2)',
         });
       }
       if (footerOverlayRef.current) {
         gsap.to(footerOverlayRef.current, {
           y: 0,
           opacity: 1,
-          duration: 0.34,
-          delay: 0.18,
-          ease: 'power3.out',
+          duration: 0.36,
+          delay: 0.16,
+          ease: 'back.out(1.2)',
         });
       }
 
@@ -678,7 +688,13 @@ export function LocationSection() {
           globeGroup.visible = true;
           haloRing.visible = true;
         })
-        .to(camera.position, { x: 0, y: 0.25, z: 5.4, duration: 0.55, ease: 'power3.out' });
+        .to(camera.position, {
+          x: 0,
+          y: 0.2,
+          z: getGlobeCamZ(camera.aspect),
+          duration: 0.58,
+          ease: 'back.out(1.18)',
+        });
     };
 
     controllerRef.current = { zoomToArea, returnToGlobe };
@@ -738,9 +754,17 @@ export function LocationSection() {
       if (!container) return;
       const w = Math.max(320, container.clientWidth);
       const h = Math.max(400, container.clientHeight);
-      camera.aspect = w / h;
+      const nextAspect = w / h;
+      camera.aspect = nextAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (currentMode === 'globe') {
+        camera.position.z = getGlobeCamZ(nextAspect);
+      } else {
+        const areaCam = getAreaCamPos(nextAspect);
+        camera.position.y = areaCam.y;
+        camera.position.z = areaCam.z;
+      }
     };
     const ro = new ResizeObserver(onResize);
     ro.observe(container);
