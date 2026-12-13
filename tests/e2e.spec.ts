@@ -44,10 +44,20 @@ test.describe('Esperanza Club Workshops — End-to-End Verification', () => {
     await page.getByTestId('card-register-btn-ai-prompting').click();
     await page.waitForTimeout(850);
 
+    // Verify last section (#register) lands aligned cleanly at viewport top (0px)
+    const regTop = await page.locator('#register').evaluate((el) => Math.abs(el.getBoundingClientRect().top));
+    expect(regTop).toBeLessThanOrEqual(4);
+
+    // Verify custom form validation error when submitting empty/wrong data
+    await page.fill('#email', 'not-an-email');
+    await page.getByTestId('submit-registration-btn').click();
+    await expect(page.getByTestId('form-validation-banner')).toBeVisible();
+
     await page.fill('#firstName', 'Salma');
     await page.fill('#lastName', 'Haddad');
     await page.fill('#specialty', 'Digital Media');
     await page.fill('#email', 'salma.haddad@univ-jijel.dz');
+    await expect(page.getByTestId('form-validation-banner')).toHaveCount(0);
 
     // Toggle calm Lunch Reservation card
     await page.locator('label[for="wantsLunch"]').click();

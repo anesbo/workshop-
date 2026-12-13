@@ -41,7 +41,7 @@ export function HomePage() {
       { opacity: 1, y: 0, duration: 0.54, delay: 0.08, ease: 'back.out(1.3)' },
     );
 
-    const targetTop = targetEl.offsetTop;
+    const targetTop = Math.round(targetEl.getBoundingClientRect().top + window.scrollY);
     const scrollObj = { y: window.scrollY };
 
     gsap.to(scrollObj, {
@@ -52,6 +52,7 @@ export function HomePage() {
         window.scrollTo(0, scrollObj.y);
       },
       onComplete: () => {
+        window.scrollTo(0, targetEl.offsetTop);
         if (prevEl) gsap.set(prevEl, { opacity: 1, y: 0 });
         window.setTimeout(() => {
           isAnimatingRef.current = false;

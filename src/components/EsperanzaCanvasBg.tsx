@@ -129,18 +129,18 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
 
-      // Small crisp triangle splash burst (11 tiny triangles popping up & falling with gravity)
-      for (let i = 0; i < 11; i++) {
-        const angle = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.45;
-        const speed = 1.6 + Math.random() * 2.8;
+      // Fast, tight-spread triangle splash falling briskly with gravity
+      for (let i = 0; i < 10; i++) {
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.35;
+        const speed = 0.8 + Math.random() * 1.35;
         splashes.push({
           x,
           y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2.1,
-          size: 3.5 + Math.random() * 5.2,
+          vx: Math.cos(angle) * speed * 0.72,
+          vy: Math.sin(angle) * speed * 0.75 - 2.3,
+          size: 3.2 + Math.random() * 4.4,
           rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.26,
+          vrot: (Math.random() - 0.5) * 0.42,
           life: 1,
           filled: i % 2 === 0,
           pink: i % 3 !== 0,
@@ -282,28 +282,18 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
         ctx.stroke();
       }
 
-      // Curvy organic flowing background lines
+      // Curvy organic flowing background lines (cursor-follow glow removed)
       drawCurvyLines(t);
 
-      // Small refined mouse-follow glow (cursor dot removed)
-      if (interactive && mouse.active) {
-        const smallHalo = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 92);
-        smallHalo.addColorStop(0, 'rgba(235, 132, 144, 0.24)');
-        smallHalo.addColorStop(0.45, 'rgba(212, 109, 119, 0.08)');
-        smallHalo.addColorStop(1, 'rgba(5, 5, 7, 0)');
-        ctx.fillStyle = smallHalo;
-        ctx.fillRect(mouse.x - 96, mouse.y - 96, 192, 192);
-      }
-
-      // Small crisp triangle splashes falling down with gravity on click
+      // Fast, tight-spread triangle splashes falling briskly with gravity on click
       for (let i = splashes.length - 1; i >= 0; i--) {
         const sp = splashes[i];
         sp.x += sp.vx;
         sp.y += sp.vy;
-        sp.vx *= 0.985;
-        sp.vy += 0.18; // downward gravity pull
+        sp.vx *= 0.96;
+        sp.vy += 0.38; // snappy downward gravity pull
         sp.rot += sp.vrot;
-        sp.life -= 0.019;
+        sp.life -= 0.042;
         if (sp.life <= 0 || sp.y > height + 24) {
           splashes.splice(i, 1);
           continue;

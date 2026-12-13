@@ -85,10 +85,11 @@ export const translations = {
       submitting: 'Securing seat...',
       securityNote: 'Protected with JWS cryptographic signing & anti-abuse rate limiting.',
       errors: {
-        firstName: 'Enter at least 2 characters for first name.',
-        lastName: 'Enter at least 2 characters for last name.',
+        summaryTitle: 'Please check the highlighted fields before continuing',
+        firstName: 'First name must be at least 2 letters.',
+        lastName: 'Last name must be at least 2 letters.',
         specialty: 'Enter your academic or professional specialty.',
-        email: 'Enter a valid email address.',
+        email: 'Enter a valid email address (e.g. name@domain.com).',
       },
       success: {
         badge: 'SEAT CONFIRMED',
@@ -241,10 +242,11 @@ export const translations = {
       submitting: 'جاري تثبيت المقعد...',
       securityNote: 'محمي بتوقيع JWS التشفيري وحماية ضد الهجمات وتكرار الطلبات.',
       errors: {
-        firstName: 'يرجى إدخال الاسم (حرفين على الأقل).',
-        lastName: 'يرجى إدخال اللقب (حرفين على الأقل).',
-        specialty: 'يرجى إدخال التخصص.',
-        email: 'يرجى إدخال بريد إلكتروني صحيح.',
+        summaryTitle: 'يرجى مراجعة الحقول المحددة قبل المتابعة',
+        firstName: 'يجب أن يحتوي الاسم على حرفين على الأقل.',
+        lastName: 'يجب أن يحتوي اللقب على حرفين على الأقل.',
+        specialty: 'يرجى إدخال التخصص الدراسي أو المهني.',
+        email: 'يرجى إدخال بريد إلكتروني صحيح (مثال: name@domain.com).',
       },
       success: {
         badge: 'تم تأكيد المقعد',

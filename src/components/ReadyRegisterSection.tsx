@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Calendar,
@@ -51,12 +52,14 @@ export function ReadyRegisterSection({
   const [honeypot, setHoneypot] = useState('');
 
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
+  const [validationBanner, setValidationBanner] = useState<string[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<RegistrationRecord | null>(null);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const formCardRef = useRef<HTMLDivElement | null>(null);
+  const errorAlertRef = useRef<HTMLDivElement | null>(null);
 
   // Sync preselected workshop when triggered from Section 3 card
   useEffect(() => {
@@ -119,10 +122,31 @@ export function ReadyRegisterSection({
     if (match) setAttendanceDay(match.defaultDay);
   };
 
+  // Auto-clear custom validation summary once user fixes all invalid fields
+  useEffect(() => {
+    if (!validationBanner) return;
+    const stillBad: string[] = [];
+    if (firstName.trim().length < 2) stillBad.push(t.form.firstName);
+    if (lastName.trim().length < 2) stillBad.push(t.form.lastName);
+    if (specialty.trim().length < 2) stillBad.push(t.form.specialty);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) stillBad.push(t.form.email);
+    if (stillBad.length === 0) {
+      setValidationBanner(null);
+    } else if (stillBad.length !== validationBanner.length) {
+      setValidationBanner(stillBad);
+    }
+  }, [firstName, lastName, specialty, email, validationBanner, t.form]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
     setTouched({ first_name: true, last_name: true, specialty: true, email: true });
+
+    const invalidLabels: string[] = [];
+    if (firstName.trim().length < 2) invalidLabels.push(t.form.firstName);
+    if (lastName.trim().length < 2) invalidLabels.push(t.form.lastName);
+    if (specialty.trim().length < 2) invalidLabels.push(t.form.specialty);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) invalidLabels.push(t.form.email);
 
     const candidate = {
       first_name: firstName,
@@ -137,8 +161,26 @@ export function ReadyRegisterSection({
     };
 
     const parsed = registrationSchema.safeParse(candidate);
-    if (!parsed.success) return;
+    if (!parsed.success || invalidLabels.length > 0) {
+      setValidationBanner(invalidLabels.length > 0 ? invalidLabels : [t.form.email]);
+      requestAnimationFrame(() => {
+        if (errorAlertRef.current) {
+          gsap.fromTo(
+            errorAlertRef.current,
+            { opacity: 0, y: -6 },
+            { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out' },
+          );
+          gsap.fromTo(
+            errorAlertRef.current,
+            { x: -7 },
+            { x: 0, duration: 0.3, ease: 'elastic.out(1.2, 0.3)' },
+          );
+        }
+      });
+      return;
+    }
 
+    setValidationBanner(null);
     setSubmitting(true);
     const result = await submitRegistration(parsed.data);
     setSubmitting(false);
@@ -172,7 +214,7 @@ export function ReadyRegisterSection({
   return (
     <section
       id="register"
-      className="snap-section relative min-h-svh w-full overflow-hidden bg-[#050507] text-white"
+      className="snap-section relative h-svh min-h-[640px] w-full overflow-hidden bg-[#050507] text-white"
     >
       {/* Exact same interactive Black + Pink/White Hero canvas background */}
       <EsperanzaCanvasBg interactive />
@@ -184,14 +226,14 @@ export function ReadyRegisterSection({
       <div
         ref={trackRef}
         dir="ltr"
-        className="relative z-10 flex w-[200%] will-change-transform"
+        className="relative z-10 flex h-full w-[200%] will-change-transform"
       >
-        {/* PANE 1 (50% of 200% = 100vw): "ARE YOU READY?" WITH ESPERANZA LOGO */}
+        {/* PANE 1 (50% of 200% = 100vw): "ARE YOU READY?" — Perfectly centered in 100svh */}
         <div
           dir={isRtl ? 'rtl' : 'ltr'}
           data-testid="ready-screen"
           aria-hidden={isFormOpen}
-          className="flex min-h-svh w-1/2 shrink-0 flex-col items-center justify-center px-5 py-24 text-center"
+          className="flex h-full w-1/2 shrink-0 flex-col items-center justify-center px-5 py-8 text-center"
         >
           <img
             src="/assets/logo-emblem.png"
@@ -224,16 +266,16 @@ export function ReadyRegisterSection({
           </button>
         </div>
 
-        {/* PANE 2 (50% of 200% = 100vw): REGISTRATION FORM */}
+        {/* PANE 2 (50% of 200% = 100vw): REGISTRATION FORM — Perfectly centered via my-auto, never clips on short screens */}
         <div
           dir={isRtl ? 'rtl' : 'ltr'}
           aria-hidden={!isFormOpen}
-          className="flex min-h-svh w-1/2 shrink-0 items-center justify-center px-4 py-10 sm:px-8"
+          className="flex h-full w-1/2 shrink-0 items-start justify-center overflow-y-auto px-4 py-5 sm:px-8"
         >
           <div
             ref={formCardRef}
             data-testid="registration-form-panel"
-            className="mx-auto w-full max-w-2xl rounded-2xl border border-[#D46D77]/35 bg-[#0A0A0E]/90 p-6 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:p-8"
+            className="mx-auto my-auto w-full max-w-2xl rounded-2xl border border-[#D46D77]/35 bg-[#0A0A0E]/90 p-5 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:p-6"
           >
             {confirmed ? (
               /* Confirmation Card */
@@ -345,7 +387,7 @@ export function ReadyRegisterSection({
                 />
 
                 {/* Personal Information Grid */}
-                <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-x-3.5 gap-y-2 sm:grid-cols-2">
                   <div>
                     <label htmlFor="firstName" className="block text-xs font-medium text-white">
                       {t.form.firstName} *
@@ -362,7 +404,11 @@ export function ReadyRegisterSection({
                       placeholder={t.form.firstNamePlaceholder}
                       aria-invalid={Boolean(getFieldError('first_name'))}
                       aria-describedby="err-firstName"
-                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
+                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                        getFieldError('first_name')
+                          ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
+                          : 'border-white/15 focus:border-[#D46D77]'
+                      }`}
                     />
                     <p id="err-firstName" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('first_name') ?? ''}
@@ -385,7 +431,11 @@ export function ReadyRegisterSection({
                       placeholder={t.form.lastNamePlaceholder}
                       aria-invalid={Boolean(getFieldError('last_name'))}
                       aria-describedby="err-lastName"
-                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
+                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                        getFieldError('last_name')
+                          ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
+                          : 'border-white/15 focus:border-[#D46D77]'
+                      }`}
                     />
                     <p id="err-lastName" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('last_name') ?? ''}
@@ -407,7 +457,11 @@ export function ReadyRegisterSection({
                       placeholder={t.form.specialtyPlaceholder}
                       aria-invalid={Boolean(getFieldError('specialty'))}
                       aria-describedby="err-specialty"
-                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
+                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                        getFieldError('specialty')
+                          ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
+                          : 'border-white/15 focus:border-[#D46D77]'
+                      }`}
                     />
                     <p id="err-specialty" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('specialty') ?? ''}
@@ -430,7 +484,11 @@ export function ReadyRegisterSection({
                       placeholder={t.form.emailPlaceholder}
                       aria-invalid={Boolean(getFieldError('email'))}
                       aria-describedby="err-email"
-                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
+                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                        getFieldError('email')
+                          ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
+                          : 'border-white/15 focus:border-[#D46D77]'
+                      }`}
                     />
                     <p id="err-email" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('email') ?? ''}
@@ -514,7 +572,7 @@ export function ReadyRegisterSection({
                 {/* Calm, Eye-Pleasing Lunch Reservation Card (Optional 200 DA — Paid upon arrival) */}
                 <label
                   htmlFor="wantsLunch"
-                  className={`group mt-5 flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition-all duration-300 ease-out sm:p-5 ${
+                  className={`group mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border p-3.5 transition-all duration-300 ease-out sm:p-4 ${
                     wantsLunch
                       ? 'border-[#D46D77]/40 bg-[#D46D77]/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                       : 'border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]'
@@ -578,6 +636,22 @@ export function ReadyRegisterSection({
                     />
                   </span>
                 </label>
+
+                {/* Custom Form Validation Error Summary Banner */}
+                {validationBanner && validationBanner.length > 0 && (
+                  <div
+                    ref={errorAlertRef}
+                    role="alert"
+                    data-testid="form-validation-banner"
+                    className="mt-4 flex items-start gap-3 rounded-xl border border-[#F0717E]/50 bg-[#230B10] px-4 py-3 text-xs text-white"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F0717E]" />
+                    <div>
+                      <p className="font-semibold text-[#F6B3BA]">{t.form.errors.summaryTitle}</p>
+                      <p className="mt-0.5 text-zinc-300">{validationBanner.join(' · ')}</p>
+                    </div>
+                  </div>
+                )}
 
                 {serverError && (
                   <div
