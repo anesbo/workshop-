@@ -28,10 +28,10 @@ create table if not exists public.registrations (
     and email ~* '^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$'
   ),
   workshop_id text not null check (
-    workshop_id in ('video-editing', 'ai-prompting', 'visual-storytelling')
+    workshop_id in ('video-editing', 'ai-prompting')
   ),
   attendance_day text not null check (
-    attendance_day in ('day-1', 'day-2', 'day-3')
+    attendance_day in ('22-dec', '23-dec')
   ),
   wants_lunch boolean not null default false,
   lunch_fee_da integer not null default 0 check (

@@ -1,45 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { ArrowLeft, Compass, ExternalLink, MapPin, RotateCcw } from 'lucide-react';
+import { Compass, ExternalLink, MapPin, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { VENUE_INFO } from '../types/workshop';
 
 type ViewMode = 'globe' | 'area';
 
-// Approximate continent bounding ellipses / polygon checks for crisp monochrome dot-matrix Earth
 function isLand(lat: number, lon: number): boolean {
   const regions: Array<[number, number, number, number]> = [
-    // North America
     [48, -105, 22, 34],
     [25, -100, 12, 16],
     [62, -145, 10, 20],
-    [72, -42, 10, 18], // Greenland
-    // South America
+    [72, -42, 10, 18],
     [-12, -60, 20, 16],
     [-34, -65, 16, 10],
-    // Europe
     [51, 14, 13, 22],
     [62, 18, 9, 14],
-    // Africa (including Algeria / North Africa coast near 36.8N, 5.8E)
     [22, 12, 15, 24],
     [4, 22, 16, 20],
     [-18, 25, 16, 13],
-    // Asia
     [55, 85, 18, 52],
     [32, 96, 16, 30],
-    [22, 78, 12, 12], // India
-    [24, 46, 11, 14], // Arabian Peninsula
-    [12, 104, 10, 10], // SE Asia
-    [36, 138, 6, 5], // Japan
-    // Australia
+    [22, 78, 12, 12],
+    [24, 46, 11, 14],
+    [12, 104, 10, 10],
+    [36, 138, 6, 5],
     [-25, 134, 11, 18],
   ];
-  // Carve out Mediterranean Sea so North Africa & Europe read crisply
   if (lat > 35.5 && lat < 42 && lon > -5 && lon < 34) {
-    if (!(lat > 36 && lat < 37.5 && lon > 3 && lon < 9)) {
-      return false;
-    }
+    if (!(lat > 36 && lat < 37.5 && lon > 3 && lon < 9)) return false;
   }
   for (const [clat, clon, rlat, rlon] of regions) {
     const dlat = (lat - clat) / rlat;
@@ -53,15 +43,379 @@ function isLand(lat: number, lon: number): boolean {
 function latLonToVec3(lat: number, lon: number, radius: number): THREE.Vector3 {
   const phi = (90 - lat) * (Math.PI / 180);
   const theta = (lon + 180) * (Math.PI / 180);
-  const x = -radius * Math.sin(phi) * Math.cos(theta);
-  const z = radius * Math.sin(phi) * Math.sin(theta);
-  const y = radius * Math.cos(phi);
-  return new THREE.Vector3(x, y, z);
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta),
+  );
+}
+
+/**
+ * Builds a museum-grade monochrome architectural scale model of
+ * مركز الترفيه العلمي جيجل & surrounding coastal Jijel district.
+ */
+function buildArchitecturalVenueModel(): {
+  areaGroup: THREE.Group;
+  beaconAnchor: THREE.Object3D;
+  beaconCrown: THREE.Mesh;
+  dustPoints: THREE.Points;
+} {
+  const areaGroup = new THREE.Group();
+
+  // Shared high-craft architectural materials
+  const matObsidian = new THREE.MeshStandardMaterial({
+    color: 0x0e0e12,
+    roughness: 0.72,
+    metalness: 0.28,
+  });
+  const matPlinth = new THREE.MeshStandardMaterial({
+    color: 0x16161c,
+    roughness: 0.55,
+    metalness: 0.35,
+  });
+  const matWater = new THREE.MeshPhysicalMaterial({
+    color: 0x0a0a0f,
+    roughness: 0.08,
+    metalness: 0.85,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
+  });
+  const matConcreteDark = new THREE.MeshStandardMaterial({
+    color: 0x26262e,
+    roughness: 0.62,
+    metalness: 0.18,
+  });
+  const matConcreteMid = new THREE.MeshStandardMaterial({
+    color: 0x3b3b45,
+    roughness: 0.52,
+    metalness: 0.22,
+  });
+  const matPavilionWhite = new THREE.MeshPhysicalMaterial({
+    color: 0xf7f7fa,
+    roughness: 0.22,
+    metalness: 0.12,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.2,
+  });
+  const matGlass = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.08,
+    metalness: 0.1,
+    transmission: 0.55,
+    transparent: true,
+    opacity: 0.78,
+    clearcoat: 1.0,
+  });
+  const matCoreGlow = new THREE.MeshBasicMaterial({
+    color: 0xf6c5ca,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const matPinkAccent = new THREE.MeshBasicMaterial({
+    color: 0xd46d77,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const matEdgeBright = new THREE.LineBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.45,
+  });
+  const matEdgeFine = new THREE.LineBasicMaterial({
+    color: 0xa1a1aa,
+    transparent: true,
+    opacity: 0.45,
+  });
+
+  // 1. Multi-step architectural circular pedestal
+  const lowerBase = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.72, 0.22, 72), matObsidian);
+  lowerBase.position.y = -0.24;
+  areaGroup.add(lowerBase);
+
+  const upperDeck = new THREE.Mesh(new THREE.CylinderGeometry(3.38, 3.44, 0.16, 72), matPlinth);
+  upperDeck.position.y = -0.08;
+  upperDeck.receiveShadow = true;
+  areaGroup.add(upperDeck);
+
+  // Double chrome/white architectural perimeter bevel rings
+  const ringOuter = new THREE.Mesh(
+    new THREE.RingGeometry(3.35, 3.41, 96),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }),
+  );
+  ringOuter.rotation.x = -Math.PI / 2;
+  ringOuter.position.y = 0.006;
+  areaGroup.add(ringOuter);
+
+  const ringInner = new THREE.Mesh(
+    new THREE.RingGeometry(1.42, 1.45, 72),
+    new THREE.MeshBasicMaterial({ color: 0xd46d77, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }),
+  );
+  ringInner.rotation.x = -Math.PI / 2;
+  ringInner.position.y = 0.012;
+  areaGroup.add(ringInner);
+
+  // 2. Reflective Mediterranean Seafront Cove (Jijel Coastline)
+  const seaBasin = new THREE.Mesh(
+    new THREE.RingGeometry(2.35, 3.33, 64, 1, -0.85, 1.9),
+    matWater,
+  );
+  seaBasin.rotation.x = -Math.PI / 2;
+  seaBasin.position.y = 0.008;
+  areaGroup.add(seaBasin);
+
+  // Promenade seawall curve
+  const seawall = new THREE.Mesh(
+    new THREE.TorusGeometry(2.35, 0.035, 12, 64, 1.9),
+    matPavilionWhite,
+  );
+  seawall.rotation.x = Math.PI / 2;
+  seawall.rotation.z = -0.85;
+  seawall.position.y = 0.025;
+  areaGroup.add(seawall);
+
+  // 3. Architectural Boulevard Grid & Radiant Avenue Lines
+  const grid = new THREE.GridHelper(5.4, 22, 0x52525b, 0x222229);
+  grid.position.y = 0.003;
+  areaGroup.add(grid);
+
+  // Two crisp intersecting main boulevards
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x111116, roughness: 0.4 });
+  const roadX = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.012, 0.34), roadMat);
+  roadX.position.set(0, 0.006, 0.92);
+  areaGroup.add(roadX);
+
+  const roadZ = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 5.8), roadMat);
+  roadZ.position.set(-1.15, 0.006, 0);
+  areaGroup.add(roadZ);
+
+  // Boulevard median dashed white markings + glowing streetlamp posts
+  for (let i = -2.4; i <= 2.4; i += 0.45) {
+    const dash = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.014, 0.025),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }),
+    );
+    dash.position.set(i, 0.008, 0.92);
+    areaGroup.add(dash);
+  }
+  const lampCoords: Array<[number, number]> = [
+    [-2.0, 0.68],
+    [-0.4, 0.68],
+    [1.1, 0.68],
+    [2.1, 0.68],
+    [-0.9, -1.6],
+    [-0.9, -0.4],
+    [-0.9, 1.6],
+  ];
+  for (const [lx, lz] of lampCoords) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.28, 8), matConcreteMid);
+    pole.position.set(lx, 0.14, lz);
+    areaGroup.add(pole);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), matCoreGlow);
+    bulb.position.set(lx, 0.29, lz);
+    areaGroup.add(bulb);
+  }
+
+  // 4. HERO LANDMARK: مركز الترفيه العلمي جيجل (Sculpted Modern Cultural & Science Pavilion)
+  const landmark = new THREE.Group();
+
+  // Stepped white marble-like podium terrace (3 tiers)
+  for (let tier = 0; tier < 3; tier++) {
+    const rad = 1.28 - tier * 0.12;
+    const stepMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad, rad + 0.04, 0.07, 48),
+      matPavilionWhite,
+    );
+    stepMesh.position.y = 0.035 + tier * 0.065;
+    stepMesh.castShadow = true;
+    stepMesh.receiveShadow = true;
+    landmark.add(stepMesh);
+  }
+
+  // Illuminated inner core atrium cylinder
+  const innerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.56, 36), matCoreGlow);
+  innerCore.position.y = 0.46;
+  landmark.add(innerCore);
+
+  // Translucent architectural glass facade drum
+  const glassDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.68, 0.58, 40), matGlass);
+  glassDrum.position.y = 0.48;
+  landmark.add(glassDrum);
+
+  // Sculpted cantilevered lower & upper white wing slabs
+  const wingGeo = new THREE.BoxGeometry(1.62, 0.1, 0.92);
+  const lowerWing = new THREE.Mesh(wingGeo, matPavilionWhite);
+  lowerWing.position.set(0, 0.78, 0);
+  lowerWing.castShadow = true;
+  landmark.add(lowerWing);
+  const lowerWingEdges = new THREE.LineSegments(new THREE.EdgesGeometry(wingGeo), matEdgeBright);
+  lowerWingEdges.position.copy(lowerWing.position);
+  landmark.add(lowerWingEdges);
+
+  // Slender architectural colonnade pillars supporting the floating roof canopy
+  const pillarPositions: Array<[number, number]> = [
+    [-0.72, -0.38],
+    [-0.24, -0.38],
+    [0.24, -0.38],
+    [0.72, -0.38],
+    [-0.72, 0.38],
+    [-0.24, 0.38],
+    [0.24, 0.38],
+    [0.72, 0.38],
+  ];
+  for (const [px, pz] of pillarPositions) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.56, 12), matPavilionWhite);
+    col.position.set(px, 0.48, pz);
+    col.castShadow = true;
+    landmark.add(col);
+  }
+
+  // Second cantilevered gallery volume rotated subtly for luxury museum silhouette
+  const upperGalleryGeo = new THREE.BoxGeometry(1.12, 0.24, 0.68);
+  const upperGallery = new THREE.Mesh(upperGalleryGeo, matPavilionWhite);
+  upperGallery.position.set(0.08, 0.96, -0.04);
+  upperGallery.castShadow = true;
+  landmark.add(upperGallery);
+  const upperEdges = new THREE.LineSegments(new THREE.EdgesGeometry(upperGalleryGeo), matEdgeBright);
+  upperEdges.position.copy(upperGallery.position);
+  landmark.add(upperEdges);
+
+  // Science Center Geodesic Observatory Dome crown + meridian arch ribs
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    matPavilionWhite,
+  );
+  dome.position.set(-0.08, 1.08, 0.02);
+  landmark.add(dome);
+
+  const domeWire = new THREE.Mesh(
+    new THREE.SphereGeometry(0.328, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x09090b, wireframe: true, transparent: true, opacity: 0.55 }),
+  );
+  domeWire.position.copy(dome.position);
+  landmark.add(domeWire);
+
+  // Pink signature halo strip beneath floating roof
+  const roofAccent = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.022, 0.86), matPinkAccent);
+  roofAccent.position.set(0, 0.72, 0);
+  landmark.add(roofAccent);
+
+  areaGroup.add(landmark);
+
+  // 5. Layered Architectural Surrounding Buildings (terraced heights, rooftop penthouses & louver bands)
+  const buildings: Array<{
+    x: number;
+    z: number;
+    w: number;
+    h: number;
+    d: number;
+    rot?: number;
+    bright?: boolean;
+  }> = [
+    { x: -1.95, z: -1.25, w: 0.78, h: 0.68, d: 0.62, rot: 0.1 },
+    { x: -1.78, z: -0.25, w: 0.64, h: 0.92, d: 0.78, bright: true },
+    { x: -0.35, z: -1.85, w: 0.92, h: 0.58, d: 0.56 },
+    { x: 0.85, z: -1.72, w: 0.74, h: 0.84, d: 0.64, bright: true },
+    { x: 1.78, z: -1.05, w: 0.68, h: 0.62, d: 0.72, rot: -0.14 },
+    { x: -2.08, z: 1.52, w: 0.72, h: 0.52, d: 0.58 },
+    { x: -0.32, z: 1.78, w: 0.88, h: 0.64, d: 0.54, bright: true },
+    { x: 0.96, z: 1.65, w: 0.78, h: 0.74, d: 0.62 },
+    { x: 1.92, z: 1.28, w: 0.58, h: 0.46, d: 0.58, rot: 0.12 },
+  ];
+
+  for (const b of buildings) {
+    const bGroup = new THREE.Group();
+    bGroup.position.set(b.x, 0, b.z);
+    if (b.rot) bGroup.rotation.y = b.rot;
+
+    const mainGeo = new THREE.BoxGeometry(b.w, b.h, b.d);
+    const mainMesh = new THREE.Mesh(mainGeo, b.bright ? matConcreteMid : matConcreteDark);
+    mainMesh.position.y = b.h / 2;
+    mainMesh.castShadow = true;
+    mainMesh.receiveShadow = true;
+    bGroup.add(mainMesh);
+
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mainGeo), matEdgeFine);
+    edges.position.copy(mainMesh.position);
+    bGroup.add(edges);
+
+    // Rooftop stepped mechanical penthouse
+    const pentGeo = new THREE.BoxGeometry(b.w * 0.56, 0.14, b.d * 0.54);
+    const pent = new THREE.Mesh(pentGeo, matPlinth);
+    pent.position.y = b.h + 0.07;
+    bGroup.add(pent);
+
+    // Subtle horizontal architectural floor louver bands
+    const floors = Math.max(2, Math.floor(b.h / 0.22));
+    for (let f = 1; f < floors; f++) {
+      const band = new THREE.Mesh(
+        new THREE.BoxGeometry(b.w + 0.015, 0.018, b.d + 0.015),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16 }),
+      );
+      band.position.y = f * (b.h / floors);
+      bGroup.add(band);
+    }
+
+    areaGroup.add(bGroup);
+  }
+
+  // 6. Sculpted Minimalist Architectural Trees (slim dark trunk + faceted white/silver foliage sphere)
+  const treeCoords: Array<[number, number, number]> = [
+    [-1.45, 0.52, 0.13],
+    [-0.78, -1.22, 0.15],
+    [0.52, -1.25, 0.12],
+    [1.42, -0.35, 0.14],
+    [1.38, 0.42, 0.12],
+    [-0.18, 1.32, 0.14],
+    [0.55, 1.3, 0.11],
+  ];
+  const matFoliage = new THREE.MeshStandardMaterial({ color: 0xe4e4e7, roughness: 0.65 });
+  for (const [tx, tz, rad] of treeCoords) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.18, 8), matConcreteDark);
+    trunk.position.set(tx, 0.09, tz);
+    areaGroup.add(trunk);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), matFoliage);
+    crown.position.set(tx, 0.22 + rad * 0.6, tz);
+    crown.castShadow = true;
+    areaGroup.add(crown);
+  }
+
+  // 7. Floating Architectural Beacon & Marker Anchor above Observatory Dome
+  const beaconAnchor = new THREE.Object3D();
+  beaconAnchor.position.set(0, 1.82, 0);
+  areaGroup.add(beaconAnchor);
+
+  const beaconCrown = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.11, 0),
+    new THREE.MeshBasicMaterial({ color: 0xd46d77 }),
+  );
+  beaconCrown.position.set(0, 1.62, 0);
+  areaGroup.add(beaconCrown);
+
+  // Subtle floating architectural dust particles for luxury atmosphere
+  const dustArr: number[] = [];
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.6 + Math.random() * 2.8;
+    dustArr.push(Math.cos(a) * r, 0.2 + Math.random() * 1.9, Math.sin(a) * r);
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustArr, 3));
+  const dustPoints = new THREE.Points(
+    dustGeo,
+    new THREE.PointsMaterial({ color: 0xffffff, size: 0.024, transparent: true, opacity: 0.42 }),
+  );
+  areaGroup.add(dustPoints);
+
+  areaGroup.rotation.y = 0.52;
+  return { areaGroup, beaconAnchor, beaconCrown, dustPoints };
 }
 
 export function LocationSection() {
   const { t } = useLanguage();
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const headerOverlayRef = useRef<HTMLDivElement | null>(null);
+  const footerOverlayRef = useRef<HTMLDivElement | null>(null);
+
   const [viewMode, setViewMode] = useState<ViewMode>('globe');
   const [webglReady, setWebglReady] = useState(true);
   const [pinScreenPos, setPinScreenPos] = useState<{ x: number; y: number; visible: boolean }>({
@@ -71,7 +425,7 @@ export function LocationSection() {
   });
   const [areaMarkerPos, setAreaMarkerPos] = useState<{ x: number; y: number; visible: boolean }>({
     x: 50,
-    y: 44,
+    y: 42,
     visible: false,
   });
 
@@ -97,61 +451,63 @@ export function LocationSection() {
       return;
     }
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const initW = Math.max(320, container.clientWidth || window.innerWidth);
-    const initH = Math.max(380, container.clientHeight || 480);
+    const initH = Math.max(480, container.clientHeight || window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(initW, initH);
     renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 100);
-    camera.position.set(0, 0.25, 5.1);
+    const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
+    camera.position.set(0, 0.25, 5.4);
 
-    // Crisp monochrome architectural lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+    // Architectural studio 3-point lighting
+    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
-    keyLight.position.set(5, 8, 6);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(5, 9, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0xe4e4e7, 1.0);
-    rimLight.position.set(-6, -2, -4);
-    scene.add(rimLight);
+
+    const pinkRim = new THREE.PointLight(0xd46d77, 1.4, 12);
+    pinkRim.position.set(-3.5, 2.4, -2.5);
+    scene.add(pinkRim);
+
+    const coolFill = new THREE.DirectionalLight(0xe4e4e7, 0.9);
+    coolFill.position.set(-5, 3, 4);
+    scene.add(coolFill);
 
     // =========================================================
     // GROUP 1: MONOCHROME 3D EARTH GLOBE
     // =========================================================
     const globeGroup = new THREE.Group();
-    const GLOBE_R = 1.65;
+    const GLOBE_R = 1.68;
 
-    // Matte charcoal-black core sphere with subtle rim readability
-    const coreGeo = new THREE.SphereGeometry(GLOBE_R * 0.992, 48, 48);
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x141418,
-      roughness: 0.8,
-      metalness: 0.15,
-    });
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    const coreMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_R * 0.992, 56, 56),
+      new THREE.MeshStandardMaterial({ color: 0x0f0f13, roughness: 0.78, metalness: 0.18 }),
+    );
     globeGroup.add(coreMesh);
 
-    // Crisp white wireframe graticule
-    const wireGeo = new THREE.SphereGeometry(GLOBE_R * 1.002, 28, 18);
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.22,
-    });
-    globeGroup.add(new THREE.Mesh(wireGeo, wireMat));
+    const wireMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_R * 1.002, 28, 18),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.2 }),
+    );
+    globeGroup.add(wireMesh);
 
-    // High-contrast white dot-matrix continents
     const landPositions: number[] = [];
-    for (let lat = -78; lat <= 78; lat += 2.4) {
-      const lonStep = Math.max(2.4, 2.4 / Math.max(0.25, Math.cos((lat * Math.PI) / 180)));
+    for (let lat = -78; lat <= 78; lat += 2.3) {
+      const lonStep = Math.max(2.3, 2.3 / Math.max(0.25, Math.cos((lat * Math.PI) / 180)));
       for (let lon = -180; lon < 180; lon += lonStep) {
         if (isLand(lat, lon)) {
           const p = latLonToVec3(lat, lon, GLOBE_R * 1.015);
@@ -161,201 +517,71 @@ export function LocationSection() {
     }
     const landGeo = new THREE.BufferGeometry();
     landGeo.setAttribute('position', new THREE.Float32BufferAttribute(landPositions, 3));
-    const landMat = new THREE.PointsMaterial({
-      color: 0xffffff,
-      size: 0.055,
-      sizeAttenuation: true,
-      transparent: true,
-      opacity: 0.98,
-    });
-    globeGroup.add(new THREE.Points(landGeo, landMat));
+    globeGroup.add(
+      new THREE.Points(
+        landGeo,
+        new THREE.PointsMaterial({ color: 0xffffff, size: 0.054, sizeAttenuation: true, transparent: true, opacity: 0.96 }),
+      ),
+    );
 
-    // Outer monochrome atmosphere ring
-    const haloGeo = new THREE.RingGeometry(GLOBE_R * 1.06, GLOBE_R * 1.085, 72);
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.28,
-    });
-    const haloRing = new THREE.Mesh(haloGeo, haloMat);
+    const haloRing = new THREE.Mesh(
+      new THREE.RingGeometry(GLOBE_R * 1.06, GLOBE_R * 1.08, 84),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.24 }),
+    );
     scene.add(haloRing);
 
-    // Jijel, Algeria Pin (36.8206 N, 5.7667 E)
+    // Jijel Pin
     const jijelPos = latLonToVec3(VENUE_INFO.lat, VENUE_INFO.lng, GLOBE_R * 1.02);
     const pinGroup = new THREE.Group();
     pinGroup.position.copy(jijelPos);
     pinGroup.lookAt(jijelPos.clone().multiplyScalar(2));
 
     const pinStem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.014, 0.014, 0.24, 12),
+      new THREE.CylinderGeometry(0.015, 0.015, 0.25, 12),
       new THREE.MeshBasicMaterial({ color: 0xffffff }),
     );
     pinStem.rotation.x = Math.PI / 2;
-    pinStem.position.z = 0.12;
+    pinStem.position.z = 0.125;
     pinGroup.add(pinStem);
 
     const pinHead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.068, 20, 20),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      new THREE.SphereGeometry(0.072, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xd46d77 }),
     );
-    pinHead.position.z = 0.25;
+    pinHead.position.z = 0.26;
     pinGroup.add(pinHead);
 
-    // Larger invisible hit sphere so clicking the pin is effortless (Fitts's law)
     const pinHitMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 12, 12),
+      new THREE.SphereGeometry(0.32, 12, 12),
       new THREE.MeshBasicMaterial({ visible: false }),
     );
     pinHitMesh.position.z = 0.18;
     pinGroup.add(pinHitMesh);
 
     const pulseRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.09, 0.125, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
+      new THREE.RingGeometry(0.09, 0.13, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }),
     );
     pulseRing.position.z = 0.03;
     pinGroup.add(pulseRing);
 
     globeGroup.add(pinGroup);
 
-    // Orient globe initially so Algeria / Mediterranean faces viewer clearly
     const targetInitialY = -Math.atan2(jijelPos.x, jijelPos.z);
-    globeGroup.rotation.y = targetInitialY - 0.35;
-    globeGroup.rotation.x = 0.32;
+    globeGroup.rotation.y = targetInitialY - 0.3;
+    globeGroup.rotation.x = 0.34;
     scene.add(globeGroup);
 
     // =========================================================
-    // GROUP 2: BLACK & WHITE 3D ARCHITECTURAL AREA MODEL (JIJEL)
+    // GROUP 2: EXPENSIVE 3D ARCHITECTURAL MODEL OF THE VENUE
     // =========================================================
-    const areaGroup = new THREE.Group();
+    const { areaGroup, beaconAnchor, beaconCrown, dustPoints } = buildArchitecturalVenueModel();
     areaGroup.visible = false;
     areaGroup.scale.setScalar(0.01);
-
-    // Architectural base terrain plinth
-    const baseGeo = new THREE.CylinderGeometry(2.75, 2.95, 0.22, 48);
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x1c1c21, roughness: 0.85 });
-    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-    baseMesh.position.y = -0.14;
-    areaGroup.add(baseMesh);
-
-    const plinthRing = new THREE.Mesh(
-      new THREE.RingGeometry(2.72, 2.78, 64),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }),
-    );
-    plinthRing.rotation.x = -Math.PI / 2;
-    plinthRing.position.y = -0.02;
-    areaGroup.add(plinthRing);
-
-    // Grid streets on plinth
-    const gridHelper = new THREE.GridHelper(4.6, 16, 0xa1a1aa, 0x3f3f46);
-    gridHelper.position.y = -0.025;
-    areaGroup.add(gridHelper);
-
-    // Coastal curved sea strip edge (Jijel Mediterranean vibe)
-    const seaArc = new THREE.Mesh(
-      new THREE.RingGeometry(2.25, 2.72, 40, 1, -0.7, 1.5),
-      new THREE.MeshBasicMaterial({ color: 0x3f3f46, side: THREE.DoubleSide }),
-    );
-    seaArc.rotation.x = -Math.PI / 2;
-    seaArc.position.y = -0.02;
-    areaGroup.add(seaArc);
-
-    // Surrounding stylized random architectural city blocks (monochrome)
-    const blockSpecs: Array<[number, number, number, number, number, number]> = [
-      [-1.35, -0.9, 0.55, 0.42, 0.55, 0x3f3f46],
-      [-0.72, -1.25, 0.48, 0.62, 0.45, 0x52525b],
-      [0.95, -1.15, 0.62, 0.48, 0.5, 0x3f3f46],
-      [1.45, -0.45, 0.52, 0.72, 0.58, 0x52525b],
-      [-1.5, 0.25, 0.5, 0.54, 0.72, 0x3f3f46],
-      [-1.05, 1.05, 0.65, 0.36, 0.48, 0x71717a],
-      [0.35, 1.25, 0.7, 0.44, 0.5, 0x3f3f46],
-      [1.22, 0.78, 0.58, 0.52, 0.52, 0x52525b],
-      [-0.25, -1.55, 0.45, 0.35, 0.42, 0x27272a],
-      [1.72, 0.28, 0.38, 0.3, 0.44, 0x3f3f46],
-    ];
-
-    const edgeMatSubtle = new THREE.LineBasicMaterial({ color: 0xe4e4e7, transparent: true, opacity: 0.65 });
-    for (const [bx, bz, bw, bh, bd, col] of blockSpecs) {
-      const geo = new THREE.BoxGeometry(bw, bh, bd);
-      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(bx, bh / 2, bz);
-      areaGroup.add(mesh);
-
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMatSubtle);
-      edges.position.copy(mesh.position);
-      areaGroup.add(edges);
-    }
-
-    // Minimalist geometric monochrome trees
-    const treeCoords: Array<[number, number]> = [
-      [-0.55, 0.62],
-      [0.62, 0.55],
-      [-0.78, -0.25],
-      [0.82, -0.48],
-      [0.12, -0.82],
-    ];
-    for (const [tx, tz] of treeCoords) {
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.11, 0.3, 6),
-        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.8 }),
-      );
-      cone.position.set(tx, 0.17, tz);
-      areaGroup.add(cone);
-    }
-
-    // HERO VENUE PAVILION: مركز الترفيه العلمي جيجل (highlighted crisp white architectural centerpiece)
-    const venueBaseGeo = new THREE.BoxGeometry(0.92, 0.44, 0.72);
-    const venueMat = new THREE.MeshStandardMaterial({
-      color: 0xfafafa,
-      roughness: 0.35,
-      metalness: 0.15,
-    });
-    const venueBase = new THREE.Mesh(venueBaseGeo, venueMat);
-    venueBase.position.set(0, 0.22, 0);
-    areaGroup.add(venueBase);
-
-    const venueUpperGeo = new THREE.BoxGeometry(0.56, 0.24, 0.48);
-    const venueUpper = new THREE.Mesh(venueUpperGeo, venueMat);
-    venueUpper.position.set(0.08, 0.56, -0.04);
-    areaGroup.add(venueUpper);
-
-    // Architectural crisp black outline edges on main pavilion
-    const venueEdgeMat = new THREE.LineBasicMaterial({ color: 0x09090b });
-    const venueEdges1 = new THREE.LineSegments(new THREE.EdgesGeometry(venueBaseGeo), venueEdgeMat);
-    venueEdges1.position.copy(venueBase.position);
-    areaGroup.add(venueEdges1);
-
-    const venueEdges2 = new THREE.LineSegments(new THREE.EdgesGeometry(venueUpperGeo), venueEdgeMat);
-    venueEdges2.position.copy(venueUpper.position);
-    areaGroup.add(venueEdges2);
-
-    // Floating white beacon over the venue roof
-    const venueBeaconAnchor = new THREE.Object3D();
-    venueBeaconAnchor.position.set(0, 1.05, 0);
-    areaGroup.add(venueBeaconAnchor);
-
-    const areaBeaconDiamond = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.13, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: false }),
-    );
-    areaBeaconDiamond.position.set(0, 0.92, 0);
-    areaGroup.add(areaBeaconDiamond);
-
-    const areaRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.62, 0.67, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }),
-    );
-    areaRing.rotation.x = -Math.PI / 2;
-    areaRing.position.y = 0.01;
-    areaGroup.add(areaRing);
-
-    areaGroup.rotation.y = 0.45;
     scene.add(areaGroup);
 
     // =========================================================
-    // INTERACTION: DRAG + INERTIA + RAYCAST CLICK ON JIJEL PIN
+    // INTERACTIONS & GSAP FADE-TO-TOP ZOOM TRANSITION
     // =========================================================
     let currentMode: ViewMode = 'globe';
     let isDragging = false;
@@ -373,36 +599,49 @@ export function LocationSection() {
       currentMode = 'area';
       setViewMode('area');
 
+      // Fade all location header & footer text UPWARD and away -> pure full-screen 3D model!
+      if (headerOverlayRef.current) {
+        gsap.to(headerOverlayRef.current, {
+          y: -46,
+          opacity: 0,
+          duration: 0.34,
+          ease: 'power2.in',
+        });
+      }
+      if (footerOverlayRef.current) {
+        gsap.to(footerOverlayRef.current, {
+          y: -28,
+          opacity: 0,
+          duration: 0.28,
+          ease: 'power2.in',
+        });
+      }
+
       const tl = gsap.timeline();
-      // Rotate Jijel smoothly toward front & zoom camera into the globe
       tl.to(globeGroup.rotation, {
         y: targetInitialY,
-        x: 0.45,
-        duration: 0.65,
+        x: 0.48,
+        duration: 0.55,
         ease: 'power2.inOut',
       })
-        .to(
-          camera.position,
-          { z: 2.6, y: 0.3, duration: 0.65, ease: 'power2.in' },
-          '<',
-        )
+        .to(camera.position, { z: 2.5, y: 0.3, duration: 0.55, ease: 'power2.in' }, '<')
         .add(() => {
           globeGroup.visible = false;
           haloRing.visible = false;
           areaGroup.visible = true;
-          areaGroup.scale.setScalar(0.12);
+          areaGroup.scale.setScalar(0.14);
           areaGroup.rotation.y = 0.55;
         })
         .to(camera.position, {
           x: 0,
-          y: 2.35,
-          z: 3.85,
-          duration: 0.75,
+          y: 2.75,
+          z: 5.15,
+          duration: 0.72,
           ease: 'power3.out',
         })
         .to(
           areaGroup.scale,
-          { x: 1, y: 1, z: 1, duration: 0.7, ease: 'back.out(1.25)' },
+          { x: 1, y: 1, z: 1, duration: 0.68, ease: 'back.out(1.2)' },
           '<',
         );
     };
@@ -412,20 +651,34 @@ export function LocationSection() {
       currentMode = 'globe';
       setViewMode('globe');
 
+      // Restore header & footer text smoothly from top
+      if (headerOverlayRef.current) {
+        gsap.to(headerOverlayRef.current, {
+          y: 0,
+          opacity: 1,
+          duration: 0.36,
+          delay: 0.16,
+          ease: 'power3.out',
+        });
+      }
+      if (footerOverlayRef.current) {
+        gsap.to(footerOverlayRef.current, {
+          y: 0,
+          opacity: 1,
+          duration: 0.34,
+          delay: 0.18,
+          ease: 'power3.out',
+        });
+      }
+
       const tl = gsap.timeline();
-      tl.to(areaGroup.scale, { x: 0.08, y: 0.08, z: 0.08, duration: 0.35, ease: 'power2.in' })
+      tl.to(areaGroup.scale, { x: 0.08, y: 0.08, z: 0.08, duration: 0.28, ease: 'power2.in' })
         .add(() => {
           areaGroup.visible = false;
           globeGroup.visible = true;
           haloRing.visible = true;
         })
-        .to(camera.position, {
-          x: 0,
-          y: 0.25,
-          z: 5.4,
-          duration: 0.65,
-          ease: 'power3.out',
-        });
+        .to(camera.position, { x: 0, y: 0.25, z: 5.4, duration: 0.55, ease: 'power3.out' });
     };
 
     controllerRef.current = { zoomToArea, returnToGlobe };
@@ -452,7 +705,7 @@ export function LocationSection() {
         globeGroup.rotation.y += dx * 0.0065;
         globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + dy * 0.005, -1.0, 1.0);
       } else {
-        areaGroup.rotation.y += dx * 0.007;
+        areaGroup.rotation.y += dx * 0.0065;
       }
       velX = dx * 0.004;
       velY = dy * 0.003;
@@ -467,16 +720,13 @@ export function LocationSection() {
         // ignore
       }
 
-      // If it was a tap/click (not a drag), check raycast hit on Jijel pin
       if (dragDistance < 8 && currentMode === 'globe') {
         const rect = domEl.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNdc, camera);
         const hits = raycaster.intersectObjects([pinHitMesh, pinHead], false);
-        if (hits.length > 0) {
-          zoomToArea();
-        }
+        if (hits.length > 0) zoomToArea();
       }
     };
 
@@ -486,8 +736,8 @@ export function LocationSection() {
 
     const onResize = () => {
       if (!container) return;
-      const w = container.clientWidth;
-      const h = Math.max(1, container.clientHeight);
+      const w = Math.max(320, container.clientWidth);
+      const h = Math.max(400, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -495,9 +745,6 @@ export function LocationSection() {
     const ro = new ResizeObserver(onResize);
     ro.observe(container);
 
-    // =========================================================
-    // RENDER LOOP + 3D-TO-2D MARKER PROJECTION
-    // =========================================================
     let rafId = 0;
     const tempVec = new THREE.Vector3();
     const camDir = new THREE.Vector3();
@@ -508,31 +755,28 @@ export function LocationSection() {
 
       if (!isDragging) {
         if (currentMode === 'globe') {
-          if (!prefersReduced) globeGroup.rotation.y += 0.0018 + velX;
+          globeGroup.rotation.y += 0.0022 + velX;
           globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + velY, -1.0, 1.0);
         } else {
-          if (!prefersReduced) areaGroup.rotation.y += 0.0024 + velX;
+          areaGroup.rotation.y += 0.0026 + velX;
         }
         velX *= 0.92;
         velY *= 0.92;
       }
 
-      // Pulse Jijel radar ring
-      const pulse = 1 + 0.55 * ((elapsed * 0.9) % 1);
+      const pulse = 1 + 0.65 * ((elapsed * 0.95) % 1);
       pulseRing.scale.setScalar(pulse);
-      (pulseRing.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - ((elapsed * 0.9) % 1));
+      (pulseRing.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - ((elapsed * 0.95) % 1));
 
-      // Rotate venue beacon diamond gently
-      areaBeaconDiamond.rotation.y = elapsed * 1.6;
-      areaBeaconDiamond.position.y = 0.92 + Math.sin(elapsed * 2.5) * 0.05;
+      beaconCrown.rotation.y = elapsed * 1.8;
+      beaconCrown.position.y = 1.62 + Math.sin(elapsed * 2.6) * 0.06;
+      dustPoints.rotation.y = -elapsed * 0.06;
 
-      camera.lookAt(0, currentMode === 'area' ? 0.25 : 0, 0);
+      camera.lookAt(0, currentMode === 'area' ? 0.35 : 0, 0);
       renderer.render(scene, camera);
 
-      // Project interactive HTML markers to exact 3D coordinates
       if (currentMode === 'globe') {
         pinHead.getWorldPosition(tempVec);
-        // Check if pin is facing the front hemisphere
         camDir.copy(camera.position).normalize();
         const frontFacing = tempVec.clone().normalize().dot(camDir) > 0.05;
         tempVec.project(camera);
@@ -543,7 +787,7 @@ export function LocationSection() {
         });
         setAreaMarkerPos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       } else {
-        venueBeaconAnchor.getWorldPosition(tempVec);
+        beaconAnchor.getWorldPosition(tempVec);
         tempVec.project(camera);
         setAreaMarkerPos({
           x: (tempVec.x * 0.5 + 0.5) * 100,
@@ -564,21 +808,19 @@ export function LocationSection() {
       domEl.removeEventListener('pointermove', onPointerMove);
       domEl.removeEventListener('pointerup', onPointerUp);
       renderer.dispose();
-      if (domEl.parentElement === container) {
-        container.removeChild(domEl);
-      }
+      if (domEl.parentElement === container) container.removeChild(domEl);
     };
   }, []);
 
   return (
     <section
       id="location"
-      className="snap-section relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#08080A] text-white"
+      className="snap-section relative flex h-svh min-h-[640px] w-full flex-col justify-between overflow-hidden bg-[#050507] text-white"
     >
-      {/* Subtle monochrome architectural grid backdrop */}
+      {/* Subtle monochrome hairline grid backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-25"
+        className="pointer-events-none absolute inset-0 opacity-20"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
@@ -586,135 +828,109 @@ export function LocationSection() {
         }}
       />
 
-      {/* Top Editorial Header */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 pt-20 sm:flex-row sm:items-end sm:justify-between sm:px-8">
-        <div className="max-w-xl">
-          <p className="font-mono-tabular text-xs font-medium tracking-[0.22em] text-zinc-400 uppercase">
-            02 / 04 · {t.location.eyebrow}
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            {t.location.title}
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-zinc-400 sm:text-base">
-            {viewMode === 'globe' ? t.location.subtitle : t.location.zoomedSubtitle}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {viewMode === 'globe' ? (
+      {/* FULL-SCREEN 3D CANVAS VIEWPORT */}
+      {webglReady ? (
+        <div
+          ref={mountRef}
+          className="absolute inset-0 z-10 h-full w-full cursor-grab active:cursor-grabbing"
+          aria-label="Interactive monochrome 3D globe and architectural model of Scientific Leisure Center Jijel"
+        >
+          {/* 3D-tracked Jijel Pin on Globe */}
+          {viewMode === 'globe' && pinScreenPos.visible && (
             <button
               type="button"
-              data-testid="location-zoom-btn"
+              data-testid="globe-pin-marker"
               onClick={() => controllerRef.current?.zoomToArea()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black transition-transform duration-150 hover:bg-zinc-200 active:scale-[0.98]"
+              style={{ left: `${pinScreenPos.x}%`, top: `${pinScreenPos.y}%` }}
+              className="group absolute z-20 -mt-3 -translate-x-1/2 -translate-y-full flex items-center gap-2 rounded-full border border-white/80 bg-black/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-white shadow-[0_12px_32px_rgba(0,0,0,0.9)] transition-transform duration-150 hover:scale-105 hover:border-[#D46D77]"
             >
-              <Compass className="h-4 w-4 stroke-[1.75]" />
-              <span>{t.location.inspectBtn}</span>
+              <span className="h-2 w-2 rounded-full bg-[#D46D77]" />
+              <span className="font-mono-tabular whitespace-nowrap">{t.location.pinLabel}</span>
             </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                data-testid="location-back-globe-btn"
-                onClick={() => controllerRef.current?.returnToGlobe()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-white/25 bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/15"
-              >
-                <RotateCcw className="h-4 w-4 stroke-[1.75]" />
-                <span>{t.location.backToGlobe}</span>
-              </button>
-              <a
-                href={VENUE_INFO.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="location-maps-link"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black transition-transform hover:bg-zinc-200 active:scale-[0.98]"
-              >
-                <ExternalLink className="h-4 w-4 stroke-[1.75]" />
-                <span>{t.location.openMaps}</span>
-              </a>
-            </>
           )}
-        </div>
-      </div>
 
-      {/* 3D Interactive Viewport */}
-      <div className="relative z-10 mx-auto my-2 flex w-full max-w-7xl flex-1 items-center justify-center px-4">
-        {webglReady ? (
-          <div
-            ref={mountRef}
-            className="relative h-[360px] w-full cursor-grab active:cursor-grabbing sm:h-[48vh] sm:min-h-[360px] sm:max-h-[480px]"
-            aria-label="Interactive monochrome 3D globe and Jijel venue model"
-          >
-            {/* Interactive 3D-tracked Globe Pin Trigger */}
-            {viewMode === 'globe' && pinScreenPos.visible && (
-              <button
-                type="button"
-                data-testid="globe-pin-marker"
-                onClick={() => controllerRef.current?.zoomToArea()}
-                style={{
-                  left: `${pinScreenPos.x}%`,
-                  top: `${pinScreenPos.y}%`,
-                }}
-                className="group absolute z-20 -translate-x-1/2 -translate-y-full -mt-2 flex items-center gap-2 rounded-full border border-white bg-black/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-white shadow-[0_10px_30px_rgba(0,0,0,0.85)] transition-transform duration-150 hover:scale-105"
-              >
-                <span className="h-2 w-2 rounded-full bg-white" />
-                <span className="font-mono-tabular whitespace-nowrap">{t.location.pinLabel}</span>
-              </button>
-            )}
-
-            {/* Interactive 3D-tracked Area Venue Marker -> Opens Google Maps */}
-            {viewMode === 'area' && areaMarkerPos.visible && (
-              <a
-                href={VENUE_INFO.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="area-venue-marker"
-                style={{
-                  left: `${areaMarkerPos.x}%`,
-                  top: `${areaMarkerPos.y}%`,
-                }}
-                className="group absolute z-20 -translate-x-1/2 -translate-y-full flex flex-col items-center focus-visible:outline-2 focus-visible:outline-white"
-              >
-                <div className="flex items-center gap-2.5 rounded-xl border border-white bg-white px-4 py-2.5 text-black shadow-[0_18px_40px_rgba(0,0,0,0.85)] transition-transform duration-150 group-hover:-translate-y-1">
-                  <MapPin className="h-5 w-5 shrink-0 stroke-[2]" />
-                  <div className="text-start">
-                    <p className="text-sm font-bold leading-tight whitespace-nowrap">
-                      {t.location.venueName}
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-zinc-600">
-                      <span>{t.location.markerHint}</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </p>
-                  </div>
-                </div>
-                <span className="h-5 w-px bg-white" />
-                <span className="h-2.5 w-2.5 rounded-full border-2 border-black bg-white" />
-              </a>
-            )}
-          </div>
-        ) : (
-          /* Graceful fallback if WebGL is disabled in browser */
-          <div className="flex flex-col items-center gap-4 rounded-xl border border-white/15 bg-zinc-950 p-8 text-center">
-            <MapPin className="h-8 w-8 text-white" />
-            <p className="text-lg font-semibold">{t.location.venueName}</p>
-            <p className="font-mono-tabular text-xs text-zinc-400">{VENUE_INFO.coordsLabel}</p>
+          {/* 3D-tracked Location Marker over the Landmark Pavilion -> Google Maps */}
+          {viewMode === 'area' && areaMarkerPos.visible && (
             <a
               href={VENUE_INFO.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black"
+              data-testid="area-venue-marker"
+              style={{ left: `${areaMarkerPos.x}%`, top: `${areaMarkerPos.y}%` }}
+              className="group absolute z-20 -translate-x-1/2 -translate-y-full flex flex-col items-center focus-visible:outline-2 focus-visible:outline-[#D46D77]"
             >
-              <span>{t.location.openMaps}</span>
-              <ExternalLink className="h-4 w-4" />
+              <div className="flex items-center gap-2.5 rounded-xl border border-white bg-white px-4 py-2.5 text-black shadow-[0_20px_48px_rgba(0,0,0,0.9)] transition-transform duration-150 group-hover:-translate-y-1">
+                <MapPin className="h-5 w-5 shrink-0 text-[#D46D77] stroke-[2.2]" />
+                <div className="text-start">
+                  <p className="text-sm font-bold leading-tight whitespace-nowrap">
+                    {t.location.venueName}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-zinc-600">
+                    <span>{t.location.markerHint}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </p>
+                </div>
+              </div>
+              <span className="h-6 w-px bg-white" />
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-black bg-[#D46D77]" />
             </a>
-          </div>
-        )}
+          )}
+        </div>
+      ) : (
+        <div className="relative z-20 m-auto flex flex-col items-center gap-4 rounded-xl border border-white/15 bg-zinc-950 p-8 text-center">
+          <MapPin className="h-8 w-8 text-[#D46D77]" />
+          <p className="text-lg font-semibold">{t.location.venueName}</p>
+          <a
+            href={VENUE_INFO.googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#D46D77] px-4 py-2 text-sm font-semibold text-black"
+          >
+            <span>{t.location.openMaps}</span>
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        </div>
+      )}
+
+      {/* TOP HEADER OVERLAY — Fades UPWARD and disappears when zoomed into the 3D area model */}
+      <div
+        ref={headerOverlayRef}
+        className={`relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 pt-22 sm:flex-row sm:items-end sm:justify-between sm:px-8 ${
+          viewMode === 'area' ? 'pointer-events-none' : 'pointer-events-none'
+        }`}
+      >
+        <div className="max-w-xl">
+          <p className="font-mono-tabular text-xs font-semibold tracking-[0.22em] text-[#D46D77] uppercase">
+            02 / 04 · {t.location.eyebrow}
+          </p>
+          <h2 className="font-display mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            {t.location.title}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400 sm:text-base">
+            {t.location.subtitle}
+          </p>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-2.5">
+          <button
+            type="button"
+            data-testid="location-zoom-btn"
+            onClick={() => controllerRef.current?.zoomToArea()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black transition-transform duration-150 hover:bg-[#D46D77] active:scale-[0.98]"
+          >
+            <Compass className="h-4 w-4 stroke-[1.8]" />
+            <span>{t.location.inspectBtn}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Bottom Coordinates & Venue Meta Strip */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-white/10 px-5 py-5 sm:px-8">
+      {/* BOTTOM BAR — Fades UPWARD in Area mode; replaced by minimal floating Back-to-Globe pill */}
+      <div
+        ref={footerOverlayRef}
+        className="pointer-events-none relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-white/10 px-5 py-4 sm:px-8"
+      >
         <div className="flex items-center gap-3">
-          <MapPin className="h-4 w-4 text-white stroke-[1.75]" />
+          <MapPin className="h-4 w-4 text-[#D46D77] stroke-[1.8]" />
           <div>
             <p className="text-sm font-semibold text-white">{t.location.venueName}</p>
             <p className="text-xs text-zinc-400">{t.location.venueNameSub}</p>
@@ -725,12 +941,34 @@ export function LocationSection() {
           <span className="hidden font-mono-tabular text-xs text-zinc-400 sm:inline">
             {VENUE_INFO.coordsLabel}
           </span>
-          <span className="flex items-center gap-1.5 font-mono-tabular text-xs text-zinc-400">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {t.location.dragHint}
-          </span>
+          <span className="font-mono-tabular text-xs text-zinc-400">{t.location.dragHint}</span>
         </div>
       </div>
+
+      {/* Minimal floating controls ONLY when zoomed into full-screen 3D architectural model */}
+      {viewMode === 'area' && (
+        <div className="pointer-events-auto absolute inset-x-0 bottom-6 z-30 flex items-center justify-center gap-3 px-4">
+          <button
+            type="button"
+            data-testid="location-back-globe-btn"
+            onClick={() => controllerRef.current?.returnToGlobe()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-black/80 px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#D46D77] hover:bg-black"
+          >
+            <RotateCcw className="h-4 w-4 text-[#D46D77]" />
+            <span>{t.location.backToGlobe}</span>
+          </button>
+          <a
+            href={VENUE_INFO.googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="location-maps-link"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#D46D77] px-5 py-2.5 text-xs font-semibold text-black transition-colors hover:bg-[#EB8490]"
+          >
+            <ExternalLink className="h-4 w-4" />
+            <span>{t.location.openMaps}</span>
+          </a>
+        </div>
+      )}
     </section>
   );
 }

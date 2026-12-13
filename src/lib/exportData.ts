@@ -14,7 +14,7 @@ function formatWorkshopName(id: string, lang: Language): string {
 
 function formatDayName(id: string, lang: Language): string {
   const found = ATTENDANCE_DAYS.find((d) => d.id === id);
-  return found ? `${found.label[lang]} (${found.dateLabel[lang]})` : id;
+  return found ? found.label[lang] : id;
 }
 
 function buildRows(records: RegistrationRecord[], lang: Language) {

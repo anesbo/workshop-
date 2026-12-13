@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
   Check,
   CheckCircle2,
   ExternalLink,
@@ -15,6 +16,7 @@ import { submitRegistration } from '../lib/supabase';
 import { registrationSchema } from '../lib/security';
 import {
   ATTENDANCE_DAYS,
+  EVENT_DATES_LABEL,
   LUNCH_PRICE_DA,
   VENUE_INFO,
   WORKSHOPS,
@@ -23,6 +25,7 @@ import {
   type WorkshopId,
 } from '../types/workshop';
 import { EsperanzaCanvasBg } from './EsperanzaCanvasBg';
+import { FloatingGlassIcons } from './FloatingGlassIcons';
 
 interface ReadyRegisterSectionProps {
   preselectedWorkshop: WorkshopId | null;
@@ -37,13 +40,13 @@ export function ReadyRegisterSection({
 }: ReadyRegisterSectionProps) {
   const { t, lang, isRtl } = useLanguage();
 
-  const [step, setStep] = useState<'ready' | 'form'>('ready');
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [email, setEmail] = useState('');
   const [workshopId, setWorkshopId] = useState<WorkshopId>('video-editing');
-  const [attendanceDay, setAttendanceDay] = useState<AttendanceDayId>('day-1');
+  const [attendanceDay, setAttendanceDay] = useState<AttendanceDayId>('22-dec');
   const [wantsLunch, setWantsLunch] = useState(false);
   const [honeypot, setHoneypot] = useState('');
 
@@ -52,10 +55,10 @@ export function ReadyRegisterSection({
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<RegistrationRecord | null>(null);
 
-  const readyPanelRef = useRef<HTMLDivElement | null>(null);
-  const formPanelRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const formCardRef = useRef<HTMLDivElement | null>(null);
 
-  // Sync preselected workshop when triggered from Section 3 Video Showcase modal
+  // Sync preselected workshop when triggered from Section 3 card
   useEffect(() => {
     if (preselectedWorkshop) {
       setWorkshopId(preselectedWorkshop);
@@ -65,68 +68,37 @@ export function ReadyRegisterSection({
   }, [preselectedWorkshop]);
 
   useEffect(() => {
-    if (forceOpenFormSignal > 0 && step === 'ready') {
-      animateToForm();
+    if (forceOpenFormSignal > 0) {
+      slideToForm();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forceOpenFormSignal]);
 
-  // GSAP Slide-Left (mirrored for RTL) transition from "Are You Ready?" to Registration Form
-  const animateToForm = () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const outDir = isRtl ? 100 : -100;
-    const inDir = isRtl ? -60 : 60;
-
-    if (reduced || !readyPanelRef.current) {
-      setStep('form');
-      return;
-    }
-
-    gsap.to(readyPanelRef.current, {
-      xPercent: outDir,
-      opacity: 0,
-      duration: 0.42,
-      ease: 'power3.in',
-      onComplete: () => {
-        setStep('form');
-        requestAnimationFrame(() => {
-          if (!formPanelRef.current) return;
-          gsap.fromTo(
-            formPanelRef.current,
-            { xPercent: inDir, opacity: 0 },
-            { xPercent: 0, opacity: 1, duration: 0.48, ease: 'power3.out' },
-          );
-        });
-      },
+  // Slide the ENTIRE 200%-wide page smoothly to the LEFT, pulling the Form right into the viewport!
+  const slideToForm = () => {
+    setIsFormOpen(true);
+    if (!trackRef.current) return;
+    gsap.to(trackRef.current, {
+      xPercent: -50,
+      duration: 0.48,
+      ease: 'power3.inOut',
     });
+    if (formCardRef.current) {
+      gsap.fromTo(
+        formCardRef.current,
+        { opacity: 0.35, scale: 0.97 },
+        { opacity: 1, scale: 1, duration: 0.42, delay: 0.14, ease: 'power3.out' },
+      );
+    }
   };
 
-  const animateBackToReady = () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const outDir = isRtl ? -80 : 80;
-    const inDir = isRtl ? 60 : -60;
-
-    if (reduced || !formPanelRef.current) {
-      setStep('ready');
-      return;
-    }
-
-    gsap.to(formPanelRef.current, {
-      xPercent: outDir,
-      opacity: 0,
-      duration: 0.28,
-      ease: 'power2.in',
-      onComplete: () => {
-        setStep('ready');
-        requestAnimationFrame(() => {
-          if (!readyPanelRef.current) return;
-          gsap.fromTo(
-            readyPanelRef.current,
-            { xPercent: inDir, opacity: 0 },
-            { xPercent: 0, opacity: 1, duration: 0.38, ease: 'power3.out' },
-          );
-        });
-      },
+  const slideBackToReady = () => {
+    setIsFormOpen(false);
+    if (!trackRef.current) return;
+    gsap.to(trackRef.current, {
+      xPercent: 0,
+      duration: 0.38,
+      ease: 'power3.inOut',
     });
   };
 
@@ -165,9 +137,7 @@ export function ReadyRegisterSection({
     };
 
     const parsed = registrationSchema.safeParse(candidate);
-    if (!parsed.success) {
-      return;
-    }
+    if (!parsed.success) return;
 
     setSubmitting(true);
     const result = await submitRegistration(parsed.data);
@@ -202,101 +172,112 @@ export function ReadyRegisterSection({
   return (
     <section
       id="register"
-      className="snap-section relative flex min-h-screen w-full items-center justify-center overflow-hidden px-4 py-24 sm:px-8"
+      className="snap-section relative min-h-svh w-full overflow-hidden bg-[#050507] text-white"
     >
-      {/* Exact same interactive looping Esperanza gradient background as Section 1 Hero */}
+      {/* Exact same interactive Black + Pink/White Hero canvas background */}
       <EsperanzaCanvasBg interactive />
 
-      <div className="relative z-10 mx-auto w-full max-w-4xl">
-        {/* STATE A: "ARE YOU READY?" WITH ESPERANZA LOGO */}
-        {step === 'ready' && (
-          <div
-            ref={readyPanelRef}
-            data-testid="ready-screen"
-            className="flex flex-col items-center text-center will-change-transform"
+      {/* 3D Liquid Glass Video Editing & AI Prompting icons visible on the registration page too */}
+      <FloatingGlassIcons variant="register" />
+
+      {/* 200%-WIDE HORIZONTAL TRACK: Entire Ready page slides LEFT to bring Form onto screen */}
+      <div
+        ref={trackRef}
+        dir="ltr"
+        className="relative z-10 flex w-[200%] will-change-transform"
+      >
+        {/* PANE 1 (50% of 200% = 100vw): "ARE YOU READY?" WITH ESPERANZA LOGO */}
+        <div
+          dir={isRtl ? 'rtl' : 'ltr'}
+          data-testid="ready-screen"
+          aria-hidden={isFormOpen}
+          className="flex min-h-svh w-1/2 shrink-0 flex-col items-center justify-center px-5 py-24 text-center"
+        >
+          <img
+            src="/assets/logo-emblem.png"
+            alt={t.brand.fullName}
+            width={260}
+            height={130}
+            className="w-44 object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.9)] sm:w-60"
+          />
+
+          <p className="font-mono-tabular mt-6 text-xs font-semibold tracking-[0.24em] text-[#D46D77] uppercase">
+            04 / 04 · {t.ready.eyebrow}
+          </p>
+
+          <h2 className="font-display mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
+            {t.ready.headline}
+          </h2>
+
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">
+            {t.ready.subline}
+          </p>
+
+          <button
+            type="button"
+            data-testid="ready-start-btn"
+            onClick={slideToForm}
+            className="group mt-8 inline-flex min-h-[54px] items-center gap-3 rounded-xl bg-[#D46D77] px-8 py-3.5 text-base font-semibold text-black shadow-[0_14px_38px_rgba(212,109,119,0.3)] transition-transform duration-150 hover:bg-[#EB8490] active:scale-[0.98]"
           >
-            <img
-              src="/assets/logo-emblem.png"
-              alt={t.brand.fullName}
-              width={260}
-              height={130}
-              className="w-44 object-contain drop-shadow-[0_18px_32px_rgba(12,3,6,0.75)] sm:w-60"
-            />
+            <span>{t.ready.cta}</span>
+            <ForwardArrow className="h-5 w-5 stroke-[2] transition-transform duration-150 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+          </button>
+        </div>
 
-            <p className="font-mono-tabular mt-6 text-xs font-medium tracking-[0.24em] text-[#D46D77] uppercase">
-              04 / 04 · {t.ready.eyebrow}
-            </p>
-
-            <h2 className="font-display mt-3 text-4xl font-black tracking-tight text-[#F5EEE8] sm:text-6xl lg:text-7xl">
-              {t.ready.headline}
-            </h2>
-
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#D8C9C2] sm:text-base">
-              {t.ready.subline}
-            </p>
-
-            <button
-              type="button"
-              data-testid="ready-start-btn"
-              onClick={animateToForm}
-              className="group mt-8 inline-flex min-h-[54px] items-center gap-3 rounded-xl bg-[#D46D77] px-8 py-3.5 text-base font-semibold text-[#1C060A] shadow-[0_14px_34px_rgba(14,3,6,0.55)] transition-transform duration-150 hover:bg-[#E4848E] active:scale-[0.98]"
-            >
-              <span>{t.ready.cta}</span>
-              <ForwardArrow className="h-5 w-5 stroke-[2] transition-transform duration-150 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
-            </button>
-          </div>
-        )}
-
-        {/* STATE B: SLID-IN REGISTRATION FORM OR PEAK-END CONFIRMATION */}
-        {step === 'form' && (
+        {/* PANE 2 (50% of 200% = 100vw): REGISTRATION FORM */}
+        <div
+          dir={isRtl ? 'rtl' : 'ltr'}
+          aria-hidden={!isFormOpen}
+          className="flex min-h-svh w-1/2 shrink-0 items-center justify-center px-4 py-22 sm:px-8"
+        >
           <div
-            ref={formPanelRef}
+            ref={formCardRef}
             data-testid="registration-form-panel"
-            className="mx-auto w-full max-w-3xl rounded-2xl border border-[#D46D77]/32 bg-[#23090E]/92 p-6 shadow-[0_24px_60px_rgba(10,2,4,0.72)] backdrop-blur-md will-change-transform sm:p-8"
+            className="mx-auto w-full max-w-2xl rounded-2xl border border-[#D46D77]/35 bg-[#0A0A0E]/90 p-6 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:p-8"
           >
             {confirmed ? (
-              /* Peak-End Success Confirmation Card */
+              /* Confirmation Card */
               <div data-testid="registration-success" className="py-4 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#D46D77]/50 bg-[#D46D77]/15 text-[#E4848E]">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#D46D77]/60 bg-[#D46D77]/15 text-[#EB8490]">
                   <CheckCircle2 className="h-8 w-8 stroke-[1.75]" />
                 </div>
 
-                <p className="font-mono-tabular mt-4 text-xs font-medium tracking-[0.22em] text-[#D46D77] uppercase">
+                <p className="font-mono-tabular mt-4 text-xs font-semibold tracking-[0.22em] text-[#D46D77] uppercase">
                   {t.form.success.badge}
                 </p>
-                <h3 className="font-display mt-2 text-3xl font-bold text-[#F5EEE8]">
+                <h3 className="font-display mt-2 text-3xl font-bold text-white">
                   {t.form.success.title}
                 </h3>
-                <p className="mx-auto mt-2 max-w-md text-sm text-[#C9B9B2]">
+                <p className="mx-auto mt-2 max-w-md text-sm text-zinc-400">
                   {t.form.success.subtitle}
                 </p>
 
-                <div className="mx-auto mt-6 max-w-lg rounded-xl border border-[#D46D77]/25 bg-[#310E16]/80 p-5 text-start">
-                  <div className="flex items-center justify-between border-b border-[#F5EEE8]/10 pb-3">
-                    <span className="text-xs text-[#C9B9B2]">{t.form.success.codeLabel}</span>
+                <div className="mx-auto mt-6 max-w-lg rounded-xl border border-white/15 bg-[#121218] p-5 text-start">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                    <span className="text-xs text-zinc-400">{t.form.success.codeLabel}</span>
                     <span
                       data-testid="confirmed-code"
-                      className="font-mono-tabular rounded-md bg-[#D46D77]/20 px-2.5 py-1 text-sm font-semibold text-[#F5EEE8]"
+                      className="font-mono-tabular rounded-md bg-[#D46D77]/20 px-2.5 py-1 text-sm font-semibold text-white"
                     >
                       {confirmed.registration_code}
                     </span>
                   </div>
                   <dl className="mt-3 space-y-2.5 text-sm">
                     <div className="flex justify-between gap-4">
-                      <dt className="text-[#C9B9B2]">{t.form.success.workshopLabel}</dt>
-                      <dd className="text-end font-medium text-[#F5EEE8]">
+                      <dt className="text-zinc-400">{t.form.success.workshopLabel}</dt>
+                      <dd className="text-end font-medium text-white">
                         {selectedWorkshopInfo?.title[lang]}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-[#C9B9B2]">{t.form.success.dayLabel}</dt>
-                      <dd className="text-end font-medium text-[#F5EEE8]">
-                        {selectedDayInfo?.label[lang]} · {selectedDayInfo?.dateLabel[lang]}
+                      <dt className="text-zinc-400">{t.form.success.dayLabel}</dt>
+                      <dd className="text-end font-medium text-white">
+                        {selectedDayInfo?.label[lang]} · {EVENT_DATES_LABEL[lang]}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-[#C9B9B2]">{t.form.success.lunchLabel}</dt>
-                      <dd className="font-mono-tabular text-end font-medium text-[#E4848E]">
+                      <dt className="text-zinc-400">{t.form.success.lunchLabel}</dt>
+                      <dd className="font-mono-tabular text-end font-medium text-[#EB8490]">
                         {confirmed.wants_lunch ? t.form.success.lunchYes : t.form.success.lunchNo}
                       </dd>
                     </div>
@@ -308,7 +289,7 @@ export function ReadyRegisterSection({
                     href={VENUE_INFO.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D46D77] px-5 py-2.5 text-sm font-semibold text-[#1B060A] hover:bg-[#E4848E]"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D46D77] px-5 py-2.5 text-sm font-semibold text-black hover:bg-[#EB8490]"
                   >
                     <span>{t.form.success.venueBtn}</span>
                     <ExternalLink className="h-4 w-4" />
@@ -316,7 +297,7 @@ export function ReadyRegisterSection({
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="min-h-[44px] rounded-lg border border-[#F5EEE8]/25 px-5 py-2.5 text-sm font-medium text-[#F5EEE8] hover:bg-white/5"
+                    className="min-h-[44px] rounded-lg border border-white/25 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10"
                   >
                     {t.form.success.registerAnother}
                   </button>
@@ -325,30 +306,33 @@ export function ReadyRegisterSection({
             ) : (
               /* Registration Form */
               <form onSubmit={handleSubmit} noValidate>
-                <div className="flex items-start justify-between gap-4 border-b border-[#F5EEE8]/10 pb-5">
+                <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                   <div>
                     <button
                       type="button"
-                      onClick={animateBackToReady}
-                      className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#C9B9B2] transition-colors hover:text-[#F5EEE8]"
+                      onClick={slideBackToReady}
+                      className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
                     >
                       <BackArrow className="h-3.5 w-3.5" />
                       <span>{t.ready.backToPrompt}</span>
                     </button>
-                    <h3 className="font-display text-2xl font-bold text-[#F5EEE8] sm:text-3xl">
+                    <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
                       {t.form.title}
                     </h3>
-                    <p className="mt-1 text-sm text-[#C9B9B2]">{t.form.subtitle}</p>
+                    <p className="mt-1 flex items-center gap-2 text-xs text-zinc-400 sm:text-sm">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-[#D46D77]" />
+                      <span>{t.form.subtitle}</span>
+                    </p>
                   </div>
                   <img
                     src="/assets/logo-emblem.png"
                     alt=""
                     aria-hidden="true"
-                    className="hidden h-10 w-auto object-contain sm:block"
+                    className="hidden h-9 w-auto object-contain sm:block"
                   />
                 </div>
 
-                {/* Honeypot anti-bot field (hidden from real users) */}
+                {/* Honeypot anti-bot field */}
                 <input
                   type="text"
                   name="website"
@@ -361,10 +345,9 @@ export function ReadyRegisterSection({
                 />
 
                 {/* Personal Information Grid */}
-                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {/* First Name */}
+                <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="firstName" className="block text-xs font-medium text-[#F5EEE8]">
+                    <label htmlFor="firstName" className="block text-xs font-medium text-white">
                       {t.form.firstName} *
                     </label>
                     <input
@@ -379,16 +362,15 @@ export function ReadyRegisterSection({
                       placeholder={t.form.firstNamePlaceholder}
                       aria-invalid={Boolean(getFieldError('first_name'))}
                       aria-describedby="err-firstName"
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D46D77]/30 bg-[#310E16]/85 px-3.5 text-sm text-[#F5EEE8] placeholder:text-[#9F8882] focus:border-[#D46D77] focus:outline-none"
+                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
                     />
-                    <p id="err-firstName" className="mt-1 min-h-[16px] text-xs text-[#F49AA2]">
+                    <p id="err-firstName" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('first_name') ?? ''}
                     </p>
                   </div>
 
-                  {/* Last Name */}
                   <div>
-                    <label htmlFor="lastName" className="block text-xs font-medium text-[#F5EEE8]">
+                    <label htmlFor="lastName" className="block text-xs font-medium text-white">
                       {t.form.lastName} *
                     </label>
                     <input
@@ -403,16 +385,15 @@ export function ReadyRegisterSection({
                       placeholder={t.form.lastNamePlaceholder}
                       aria-invalid={Boolean(getFieldError('last_name'))}
                       aria-describedby="err-lastName"
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D46D77]/30 bg-[#310E16]/85 px-3.5 text-sm text-[#F5EEE8] placeholder:text-[#9F8882] focus:border-[#D46D77] focus:outline-none"
+                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
                     />
-                    <p id="err-lastName" className="mt-1 min-h-[16px] text-xs text-[#F49AA2]">
+                    <p id="err-lastName" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('last_name') ?? ''}
                     </p>
                   </div>
 
-                  {/* Specialty */}
                   <div>
-                    <label htmlFor="specialty" className="block text-xs font-medium text-[#F5EEE8]">
+                    <label htmlFor="specialty" className="block text-xs font-medium text-white">
                       {t.form.specialty} *
                     </label>
                     <input
@@ -426,16 +407,15 @@ export function ReadyRegisterSection({
                       placeholder={t.form.specialtyPlaceholder}
                       aria-invalid={Boolean(getFieldError('specialty'))}
                       aria-describedby="err-specialty"
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D46D77]/30 bg-[#310E16]/85 px-3.5 text-sm text-[#F5EEE8] placeholder:text-[#9F8882] focus:border-[#D46D77] focus:outline-none"
+                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
                     />
-                    <p id="err-specialty" className="mt-1 min-h-[16px] text-xs text-[#F49AA2]">
+                    <p id="err-specialty" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('specialty') ?? ''}
                     </p>
                   </div>
 
-                  {/* Email */}
                   <div>
-                    <label htmlFor="email" className="block text-xs font-medium text-[#F5EEE8]">
+                    <label htmlFor="email" className="block text-xs font-medium text-white">
                       {t.form.email} *
                     </label>
                     <input
@@ -450,23 +430,23 @@ export function ReadyRegisterSection({
                       placeholder={t.form.emailPlaceholder}
                       aria-invalid={Boolean(getFieldError('email'))}
                       aria-describedby="err-email"
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D46D77]/30 bg-[#310E16]/85 px-3.5 text-sm text-[#F5EEE8] placeholder:text-[#9F8882] focus:border-[#D46D77] focus:outline-none"
+                      className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#D46D77] focus:outline-none"
                     />
-                    <p id="err-email" className="mt-1 min-h-[16px] text-xs text-[#F49AA2]">
+                    <p id="err-email" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
                       {getFieldError('email') ?? ''}
                     </p>
                   </div>
                 </div>
 
-                {/* Workshop Selection (Strictly ONLY ONE of 3 workshops) */}
-                <fieldset className="mt-4">
-                  <legend className="text-xs font-medium text-[#F5EEE8]">
+                {/* Workshop Selection (Video Editing OR AI Prompting — strictly choose one) */}
+                <fieldset className="mt-3">
+                  <legend className="text-xs font-medium text-white">
                     {t.form.workshopLabel} *
                   </legend>
                   <div
                     role="radiogroup"
                     aria-label={t.form.workshopLabel}
-                    className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3"
+                    className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2"
                   >
                     {WORKSHOPS.map((w) => {
                       const active = workshopId === w.id;
@@ -480,39 +460,35 @@ export function ReadyRegisterSection({
                           onClick={() => handleWorkshopChange(w.id)}
                           className={`flex flex-col justify-between rounded-xl border p-3.5 text-start transition-colors duration-150 ${
                             active
-                              ? 'border-[#D46D77] bg-[#4A1923] text-[#F5EEE8] ring-1 ring-[#D46D77]/60'
-                              : 'border-[#F5EEE8]/15 bg-[#310E16]/65 text-[#C9B9B2] hover:border-[#D46D77]/50 hover:text-[#F5EEE8]'
+                              ? 'border-[#D46D77] bg-[#D46D77]/15 text-white ring-1 ring-[#D46D77]/60'
+                              : 'border-white/15 bg-[#13131A] text-zinc-400 hover:border-[#D46D77]/50 hover:text-white'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-sm font-semibold leading-snug text-[#F5EEE8]">
+                            <span className="text-sm font-semibold text-white">
                               {w.shortTitle[lang]}
                             </span>
                             <span
                               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                                 active
-                                  ? 'border-[#D46D77] bg-[#D46D77] text-[#1C060A]'
-                                  : 'border-[#F5EEE8]/30'
+                                  ? 'border-[#D46D77] bg-[#D46D77] text-black'
+                                  : 'border-white/30'
                               }`}
                             >
                               {active && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
                             </span>
                           </div>
-                          <p className="mt-2 text-xs leading-relaxed text-[#C9B9B2]">
-                            {w.level[lang]}
-                          </p>
+                          <p className="mt-1.5 text-xs text-zinc-400">{w.level[lang]}</p>
                         </button>
                       );
                     })}
                   </div>
                 </fieldset>
 
-                {/* Attendance Day Selector */}
-                <fieldset className="mt-5">
-                  <legend className="text-xs font-medium text-[#F5EEE8]">
-                    {t.form.dayLabel} *
-                  </legend>
-                  <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {/* 2-Day Workshop Dates: 22 Dec & 23 Dec (NO generic days, NO time strings) */}
+                <fieldset className="mt-4">
+                  <legend className="text-xs font-medium text-white">{t.form.dateLabel} *</legend>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
                     {ATTENDANCE_DAYS.map((day) => {
                       const active = attendanceDay === day.id;
                       return (
@@ -521,16 +497,14 @@ export function ReadyRegisterSection({
                           type="button"
                           data-testid={`day-option-${day.id}`}
                           onClick={() => setAttendanceDay(day.id)}
-                          className={`min-h-[44px] rounded-lg border px-3.5 py-2 text-start transition-colors duration-150 ${
+                          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ${
                             active
-                              ? 'border-[#D46D77] bg-[#4A1923] text-[#F5EEE8]'
-                              : 'border-[#F5EEE8]/15 bg-[#310E16]/60 text-[#C9B9B2] hover:border-[#D46D77]/45'
+                              ? 'border-[#D46D77] bg-[#D46D77] text-black'
+                              : 'border-white/15 bg-[#13131A] text-zinc-300 hover:border-[#D46D77]/60 hover:text-white'
                           }`}
                         >
-                          <p className="text-xs font-semibold text-[#F5EEE8]">{day.label[lang]}</p>
-                          <p className="font-mono-tabular mt-0.5 text-[11px] text-[#C9B9B2]">
-                            {day.dateLabel[lang]}
-                          </p>
+                          <Calendar className="h-4 w-4" />
+                          <span>{day.label[lang]}</span>
                         </button>
                       );
                     })}
@@ -540,10 +514,10 @@ export function ReadyRegisterSection({
                 {/* Lunch Reservation Checkbox (Optional 200 DA — Paid upon arrival) */}
                 <label
                   htmlFor="wantsLunch"
-                  className={`mt-5 flex cursor-pointer items-start gap-3.5 rounded-xl border p-4 transition-colors duration-150 ${
+                  className={`mt-4 flex cursor-pointer items-start gap-3.5 rounded-xl border p-3.5 transition-colors duration-150 ${
                     wantsLunch
-                      ? 'border-[#D46D77] bg-[#4A1923]/90'
-                      : 'border-[#F5EEE8]/15 bg-[#310E16]/70 hover:border-[#D46D77]/45'
+                      ? 'border-[#D46D77] bg-[#D46D77]/15'
+                      : 'border-white/15 bg-[#13131A] hover:border-[#D46D77]/45'
                   }`}
                 >
                   <input
@@ -556,41 +530,40 @@ export function ReadyRegisterSection({
                   />
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-sm font-semibold text-[#F5EEE8]">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-white">
                         <Utensils className="h-4 w-4 text-[#D46D77] stroke-[1.75]" />
                         <span>{t.form.lunchTitle}</span>
                       </span>
-                      <span className="font-mono-tabular rounded-md border border-[#D46D77]/40 bg-[#D46D77]/15 px-2.5 py-0.5 text-xs font-semibold text-[#F5EEE8]">
+                      <span className="font-mono-tabular rounded-md border border-[#D46D77]/45 bg-[#D46D77]/15 px-2.5 py-0.5 text-xs font-semibold text-white">
                         {t.form.lunchPriceBadge}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#C9B9B2]">
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">
                       {t.form.lunchDesc}
                     </p>
                   </div>
                 </label>
 
-                {/* Server / Security Error Banner */}
                 {serverError && (
                   <div
                     role="alert"
                     data-testid="form-server-error"
-                    className="mt-4 rounded-lg border border-[#F49AA2]/50 bg-[#5C1722] px-4 py-3 text-sm text-[#F5EEE8]"
+                    className="mt-4 rounded-lg border border-[#D46D77]/60 bg-[#3B1119] px-4 py-2.5 text-sm text-white"
                   >
                     {serverError}
                   </div>
                 )}
 
                 {/* Summary & Submit Bar */}
-                <div className="mt-6 flex flex-col items-stretch justify-between gap-4 border-t border-[#F5EEE8]/10 pt-5 sm:flex-row sm:items-center">
+                <div className="mt-5 flex flex-col items-stretch justify-between gap-4 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
                   <div>
-                    <p className="text-xs text-[#C9B9B2]">{t.form.dueOnArrival}</p>
+                    <p className="text-xs text-zinc-400">{t.form.dueOnArrival}</p>
                     <p
                       data-testid="arrival-total"
-                      className="font-mono-tabular text-xl font-bold text-[#F5EEE8]"
+                      className="font-mono-tabular text-xl font-bold text-white"
                     >
                       {wantsLunch ? `${LUNCH_PRICE_DA} DA` : `0 DA`}
-                      <span className="ms-2 text-xs font-normal text-[#C9B9B2]">
+                      <span className="ms-2 text-xs font-normal text-zinc-400">
                         {wantsLunch ? '' : `(${t.form.freeEntry})`}
                       </span>
                     </p>
@@ -601,7 +574,7 @@ export function ReadyRegisterSection({
                     data-testid="submit-registration-btn"
                     disabled={submitting}
                     aria-busy={submitting}
-                    className="inline-flex min-h-[48px] min-w-[200px] items-center justify-center gap-2 rounded-lg bg-[#D46D77] px-6 py-3 text-sm font-semibold text-[#1B060A] transition-all duration-150 hover:bg-[#E4848E] disabled:opacity-65"
+                    className="inline-flex min-h-[48px] min-w-[200px] items-center justify-center gap-2 rounded-lg bg-[#D46D77] px-6 py-3 text-sm font-semibold text-black transition-all duration-150 hover:bg-[#EB8490] disabled:opacity-65"
                   >
                     {submitting ? (
                       <>
@@ -617,14 +590,14 @@ export function ReadyRegisterSection({
                   </button>
                 </div>
 
-                <p className="mt-4 flex items-center gap-1.5 text-[11px] text-[#9F8882]">
+                <p className="mt-3 flex items-center gap-1.5 text-[11px] text-zinc-500">
                   <Lock className="h-3.5 w-3.5 shrink-0" />
                   <span>{t.form.securityNote}</span>
                 </p>
               </form>
             )}
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

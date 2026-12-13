@@ -15,8 +15,8 @@ const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? '*')
   .map((s) => s.trim())
   .filter(Boolean);
 
-const WORKSHOPS = new Set(['video-editing', 'ai-prompting', 'visual-storytelling']);
-const DAYS = new Set(['day-1', 'day-2', 'day-3']);
+const WORKSHOPS = new Set(['video-editing', 'ai-prompting']);
+const DAYS = new Set(['22-dec', '23-dec']);
 const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
 
 function buildCorsHeaders(origin: string | null) {

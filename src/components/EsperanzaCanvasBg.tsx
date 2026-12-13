@@ -8,13 +8,20 @@ interface Ripple {
   alpha: number;
 }
 
-interface TrailDot {
+interface Spark {
   x: number;
   y: number;
   vx: number;
   vy: number;
   life: number;
   size: number;
+  pink: boolean;
+}
+
+interface TrailPoint {
+  x: number;
+  y: number;
+  age: number;
 }
 
 interface Props {
@@ -23,9 +30,9 @@ interface Props {
 }
 
 /**
- * Animated Esperanza Club burgundy/rose/ivory looping gradient mesh canvas
- * with responsive mouse glow, particle trail, and click shockwave ripples.
- * Shared across Section 1 (Hero) and Section 4 (Ready -> Registration Form).
+ * Pure Black background with looping Pink (#D46D77) & subtle White gradient pools,
+ * plus bold real-time mouse-follow ribbon, magnetic dual-ring cursor tracker,
+ * and multi-ring shockwave bursts on click.
  */
 export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -36,16 +43,15 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     let width = 0;
     let height = 0;
     let dpr = 1;
     let rafId = 0;
 
-    const mouse = { x: -1000, y: -1000, tx: -1000, ty: -1000, active: false };
+    const mouse = { x: -1000, y: -1000, tx: -1000, ty: -1000, active: false, down: false };
     const ripples: Ripple[] = [];
-    const trail: TrailDot[] = [];
+    const sparks: Spark[] = [];
+    const ribbon: TrailPoint[] = [];
 
     const resize = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
@@ -62,9 +68,9 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
     if (canvas.parentElement) ro.observe(canvas.parentElement);
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!interactive || prefersReduced) return;
+      if (!interactive) return;
       const rect = canvas.getBoundingClientRect();
-      if (e.clientY < rect.top || e.clientY > rect.bottom) {
+      if (e.clientY < rect.top - 40 || e.clientY > rect.bottom + 40) {
         mouse.active = false;
         return;
       }
@@ -78,94 +84,104 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
       }
       mouse.active = true;
 
-      if (trail.length < 36) {
-        trail.push({
-          x,
-          y,
-          vx: (Math.random() - 0.5) * 0.8,
-          vy: (Math.random() - 0.5) * 0.8,
+      ribbon.push({ x, y, age: 1 });
+      if (ribbon.length > 26) ribbon.shift();
+
+      if (sparks.length < 70) {
+        sparks.push({
+          x: x + (Math.random() - 0.5) * 12,
+          y: y + (Math.random() - 0.5) * 12,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4 - 0.3,
           life: 1,
-          size: 1.5 + Math.random() * 2.2,
+          size: 2 + Math.random() * 2.6,
+          pink: Math.random() > 0.35,
         });
       }
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (!interactive || prefersReduced) return;
+      if (!interactive) return;
       const rect = canvas.getBoundingClientRect();
       if (e.clientY < rect.top || e.clientY > rect.bottom) return;
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+      mouse.down = true;
       ripples.push({
         x,
         y,
-        radius: 6,
-        maxRadius: Math.min(width, height) * 0.42,
-        alpha: 0.55,
+        radius: 8,
+        maxRadius: Math.min(width, height) * 0.48,
+        alpha: 0.9,
       });
-      // Burst sparks on click
-      for (let i = 0; i < 10; i++) {
-        const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.3;
-        const speed = 1.2 + Math.random() * 2.2;
-        trail.push({
+      for (let i = 0; i < 18; i++) {
+        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.2;
+        const speed = 2.2 + Math.random() * 3.6;
+        sparks.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 1,
-          size: 2.2 + Math.random() * 1.8,
+          size: 2.5 + Math.random() * 2.5,
+          pink: i % 2 === 0,
         });
       }
+    };
+
+    const onPointerUp = () => {
+      mouse.down = false;
     };
 
     if (interactive) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
     }
 
     const startTime = performance.now();
 
     const draw = (now: number) => {
-      const elapsed = prefersReduced ? 0 : (now - startTime) * 0.00035;
+      const t = (now - startTime) * 0.0005;
 
-      // Deep burgundy base
-      ctx.fillStyle = '#24090E';
+      // Pure black canvas base
+      ctx.fillStyle = '#050507';
       ctx.fillRect(0, 0, width, height);
 
-      // 3 looping organic Esperanza palette gradient pools
+      // Looping animated Pink (#D46D77) & subtle White gradient pools on Black
       const pools = [
         {
-          x: width * (0.24 + 0.16 * Math.cos(elapsed * 1.1)),
-          y: height * (0.28 + 0.14 * Math.sin(elapsed * 0.9)),
-          r: Math.max(width, height) * 0.58,
-          color: 'rgba(104, 34, 46, 0.72)',
-        },
-        {
-          x: width * (0.76 + 0.14 * Math.sin(elapsed * 0.8 + 1.4)),
-          y: height * (0.72 + 0.15 * Math.cos(elapsed * 1.0 + 0.7)),
-          r: Math.max(width, height) * 0.54,
+          x: width * (0.22 + 0.18 * Math.cos(t * 1.15)),
+          y: height * (0.28 + 0.16 * Math.sin(t * 0.95)),
+          r: Math.max(width, height) * 0.52,
           color: 'rgba(212, 109, 119, 0.24)',
         },
         {
-          x: width * (0.52 + 0.18 * Math.cos(elapsed * 0.65 + 2.6)),
-          y: height * (0.48 + 0.16 * Math.sin(elapsed * 0.75 + 2.1)),
-          r: Math.max(width, height) * 0.45,
-          color: 'rgba(78, 24, 34, 0.78)',
+          x: width * (0.78 + 0.15 * Math.sin(t * 0.85 + 1.5)),
+          y: height * (0.72 + 0.16 * Math.cos(t * 1.05 + 0.7)),
+          r: Math.max(width, height) * 0.48,
+          color: 'rgba(235, 132, 144, 0.18)',
+        },
+        {
+          x: width * (0.5 + 0.2 * Math.cos(t * 0.7 + 2.8)),
+          y: height * (0.52 + 0.18 * Math.sin(t * 0.8 + 2.0)),
+          r: Math.max(width, height) * 0.42,
+          color: 'rgba(255, 255, 255, 0.055)',
         },
       ];
 
       for (const p of pools) {
         const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
         g.addColorStop(0, p.color);
-        g.addColorStop(1, 'rgba(36, 9, 14, 0)');
+        g.addColorStop(1, 'rgba(5, 5, 7, 0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Subtle architectural grid lines
-      ctx.strokeStyle = 'rgba(245, 238, 232, 0.032)';
+      // Crisp architectural hairline grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
       ctx.lineWidth = 1;
-      const step = 72;
+      const step = 68;
       ctx.beginPath();
       for (let gx = 0; gx < width; gx += step) {
         ctx.moveTo(gx, 0);
@@ -177,67 +193,97 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
       }
       ctx.stroke();
 
-      // Interactive pointer light halo & crosshair accents
-      if (interactive && mouse.active) {
-        mouse.x += (mouse.tx - mouse.x) * 0.16;
-        mouse.y += (mouse.ty - mouse.y) * 0.16;
+      // Luminous mouse ribbon trail
+      if (ribbon.length > 1) {
+        for (let i = 1; i < ribbon.length; i++) {
+          const p0 = ribbon[i - 1];
+          const p1 = ribbon[i];
+          p1.age *= 0.92;
+          const alpha = Math.max(0, (i / ribbon.length) * p1.age * 0.65);
+          ctx.strokeStyle = `rgba(212, 109, 119, ${alpha})`;
+          ctx.lineWidth = (i / ribbon.length) * 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        while (ribbon.length > 0 && ribbon[0].age < 0.04) ribbon.shift();
+      }
 
-        const halo = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 240);
-        halo.addColorStop(0, 'rgba(228, 132, 142, 0.22)');
-        halo.addColorStop(0.45, 'rgba(212, 109, 119, 0.08)');
-        halo.addColorStop(1, 'rgba(36, 9, 14, 0)');
+      // Interactive pointer light aura + rotating orbital reticle
+      if (interactive && mouse.active) {
+        mouse.x += (mouse.tx - mouse.x) * 0.22;
+        mouse.y += (mouse.ty - mouse.y) * 0.22;
+
+        const halo = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 290);
+        halo.addColorStop(0, 'rgba(235, 132, 144, 0.34)');
+        halo.addColorStop(0.38, 'rgba(212, 109, 119, 0.14)');
+        halo.addColorStop(1, 'rgba(5, 5, 7, 0)');
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, width, height);
 
-        // Crisp subtle reticle ring around pointer
-        ctx.strokeStyle = 'rgba(245, 238, 232, 0.18)';
-        ctx.lineWidth = 1;
+        const ringR = mouse.down ? 16 : 26;
+        ctx.save();
+        ctx.translate(mouse.x, mouse.y);
+        ctx.rotate(t * 2.4);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([7, 6]);
         ctx.beginPath();
-        ctx.arc(mouse.x, mouse.y, 18, 0, Math.PI * 2);
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(212, 109, 119, 0.9)';
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Trail particles
-      for (let i = trail.length - 1; i >= 0; i--) {
-        const pt = trail[i];
+      // Sparks & mouse particles
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const pt = sparks[i];
         pt.x += pt.vx;
         pt.y += pt.vy;
-        pt.life -= 0.025;
+        pt.vx *= 0.97;
+        pt.vy *= 0.97;
+        pt.life -= 0.022;
         if (pt.life <= 0) {
-          trail.splice(i, 1);
+          sparks.splice(i, 1);
           continue;
         }
-        ctx.fillStyle = `rgba(245, 238, 232, ${pt.life * 0.48})`;
+        ctx.fillStyle = pt.pink
+          ? `rgba(235, 132, 144, ${pt.life * 0.85})`
+          : `rgba(255, 255, 255, ${pt.life * 0.75})`;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Click shockwave ripples
+      // Click multi-ring shockwave ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
         const r = ripples[i];
-        r.radius += (r.maxRadius - r.radius) * 0.08 + 2.4;
-        r.alpha *= 0.935;
-        if (r.alpha < 0.015 || r.radius >= r.maxRadius) {
+        r.radius += (r.maxRadius - r.radius) * 0.085 + 3.2;
+        r.alpha *= 0.93;
+        if (r.alpha < 0.02 || r.radius >= r.maxRadius) {
           ripples.splice(i, 1);
           continue;
         }
-        ctx.strokeStyle = `rgba(245, 238, 232, ${r.alpha})`;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${r.alpha})`;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(212, 109, 119, ${r.alpha * 0.85})`;
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = `rgba(212, 109, 119, ${r.alpha * 0.95})`;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(r.x, r.y, r.radius * 0.72, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      if (!prefersReduced) {
-        rafId = requestAnimationFrame(draw);
-      }
+      rafId = requestAnimationFrame(draw);
     };
 
     rafId = requestAnimationFrame(draw);
@@ -248,6 +294,7 @@ export function EsperanzaCanvasBg({ interactive = true, className = '' }: Props)
       if (interactive) {
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerdown', onPointerDown);
+        window.removeEventListener('pointerup', onPointerUp);
       }
     };
   }, [interactive]);

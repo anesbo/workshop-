@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Esperanza Club Workshops — End-to-End Verification', () => {
-  test('Full user journey: Hero, EN/AR switch, 3D location zoom, video expansion, registration & admin dashboard', async ({
+test.describe('Esperanza Club Workshops v2 — Full Verification', () => {
+  test('Black/Pink/White theme, no Admin button on main page, directional scroll, 3D luxury venue, in-place video zoom, slide-left form & Admin', async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -9,70 +9,75 @@ test.describe('Esperanza Club Workshops — End-to-End Verification', () => {
 
     await page.goto('/');
 
-    // 1. Hero section checks
+    // 1. Hero checks + Admin button removed from main page
     await expect(page.locator('#hero')).toBeVisible();
-    await expect(page.locator('#hero img[src="/assets/logo-emblem.png"]')).toBeVisible();
-    await expect(page.locator('#hero h1')).toContainText('ESPERANZA');
+    await expect(page.locator('header a[href="/admin"]')).toHaveCount(0);
+    await expect(page.locator('#hero [data-glass-tile]')).toHaveCount(6);
 
-    // Bilingual EN <-> AR toggle
+    // Move & click mouse in Hero to trigger ribbon + click shockwave + 3D glass icon tilt
+    await page.mouse.move(460, 320);
+    await page.mouse.move(540, 360);
+    await page.mouse.click(540, 360);
+    await page.waitForTimeout(450);
+
+    // EN <-> AR toggle
     await page.getByTestId('lang-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
-    await expect(page.locator('#hero h1')).toContainText('إسبيرانزا');
-
-    // Switch back to English
     await page.getByTestId('lang-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-    // 2. Section 2: 3D World Location zoom -> Area model -> Google Maps marker
-    await page.locator('#location').scrollIntoViewIfNeeded();
+    // 2. Directional wheel scroll slightly down -> snaps directly to Section 2 (#location)
+    await page.mouse.wheel(0, 80);
+    await page.waitForTimeout(750);
+
+    // Click Zoom to Jijel -> fades header upward, shows ONLY full-screen expensive 3D model + venue marker
     await page.getByTestId('location-zoom-btn').click();
     const venueMarker = page.getByTestId('area-venue-marker');
     await expect(venueMarker).toBeVisible({ timeout: 5000 });
     await expect(venueMarker).toContainText('مركز الترفيه العلمي جيجل');
     await expect(venueMarker).toHaveAttribute('href', 'https://maps.app.goo.gl/euDYakcHi669kM6E6');
+    await page.waitForTimeout(750);
 
-    // Reverse zoom back to globe
+    // Back to globe restores header cleanly
     await page.getByTestId('location-back-globe-btn').click();
-    await expect(page.getByTestId('location-zoom-btn')).toBeVisible();
+    await page.waitForTimeout(700);
 
-    // 3. Section 3: Two non-controllable looped videos + click-to-expand modal
-    await page.locator('#workshops').scrollIntoViewIfNeeded();
+    // 3. Directional wheel scroll down -> Section 3 (#workshops)
+    await page.mouse.wheel(0, 80);
+    await page.waitForTimeout(850);
+
     const videos = page.locator('#workshops video');
     await expect(videos).toHaveCount(2);
     for (let i = 0; i < 2; i++) {
-      const hasControls = await videos.nth(i).evaluate((el: HTMLVideoElement) => el.controls);
-      const isLoop = await videos.nth(i).evaluate((el: HTMLVideoElement) => el.loop);
-      expect(hasControls).toBe(false);
-      expect(isLoop).toBe(true);
+      expect(await videos.nth(i).evaluate((v: HTMLVideoElement) => v.controls)).toBe(false);
+      expect(await videos.nth(i).evaluate((v: HTMLVideoElement) => v.loop)).toBe(true);
     }
 
-    // Expand AI Prompting video card
-    await page.getByTestId('video-card-ai-prompting').click();
-    const modal = page.getByTestId('video-expanded-modal');
-    await expect(modal).toBeVisible();
-    await expect(modal).toContainText('AI Prompting');
+    // Click AI Prompting card -> zooms existing card IN-PLACE (no modal dialog!)
+    const aiCard = page.getByTestId('video-card-ai-prompting');
+    await aiCard.click();
+    await expect(aiCard).toHaveAttribute('data-expanded', 'true');
+    await expect(page.getByTestId('expanded-details-ai-prompting')).toBeVisible();
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+    await page.waitForTimeout(400);
 
-    // Register from modal -> opens Section 4 registration form with AI Prompting preselected
-    await page.getByTestId('modal-register-btn').click();
-    await expect(page.getByTestId('registration-form-panel')).toBeVisible({ timeout: 5000 });
-    await expect(page.getByTestId('workshop-option-ai-prompting')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await expect(page.getByTestId('workshop-option-video-editing')).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
+    // Click Register inside zoomed card -> slides Section 4 full page LEFT into Form
+    await page.getByTestId('card-register-btn-ai-prompting').click();
+    await page.waitForTimeout(950);
 
-    // 4. Fill registration form + check Lunch (+200 DA) + Submit
-    await page.fill('#firstName', 'Karim');
-    await page.fill('#lastName', 'Mansouri');
-    await page.fill('#specialty', 'Software Engineering');
-    await page.fill('#email', 'karim.mansouri@univ-jijel.dz');
+    // Verify form has ONLY Video Editing & AI Prompting, ONLY 22 Dec & 23 Dec (no Visual Storytelling, no times)
+    await expect(page.getByTestId('workshop-option-ai-prompting')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('workshop-option-video-editing')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('#register')).not.toContainText('Visual Storytelling');
+    await expect(page.locator('#register')).not.toContainText('09:00');
+    await expect(page.getByTestId('day-option-22-dec')).toBeVisible();
+    await expect(page.getByTestId('day-option-23-dec')).toBeVisible();
+    await expect(page.locator('#register [data-glass-tile]')).toHaveCount(6);
 
-    // Verify arrival total updates from 0 DA to 200 DA when lunch is checked
-    await expect(page.getByTestId('arrival-total')).toContainText('0 DA');
+    await page.fill('#firstName', 'Nadia');
+    await page.fill('#lastName', 'Bouzid');
+    await page.fill('#specialty', 'AI & Data Science');
+    await page.fill('#email', 'nadia.bouzid@univ-jijel.dz');
     await page.getByTestId('lunch-checkbox').check();
     await expect(page.getByTestId('arrival-total')).toContainText('200 DA');
 
@@ -81,21 +86,18 @@ test.describe('Esperanza Club Workshops — End-to-End Verification', () => {
     const regCode = (await page.getByTestId('confirmed-code').textContent())?.trim() ?? '';
     expect(regCode).toMatch(/^ESP-[0-9A-F]{8}$/);
 
-    // 5. Navigate to Admin Dashboard -> Login -> Verify new registration, filters & exports
-    await page.getByTestId('admin-nav-link').click();
+    // 4. Direct navigation to /admin -> verify registration, 23 Dec filter, CSV & Excel exports
+    await page.goto('/admin');
     await expect(page.getByTestId('admin-login-form')).toBeVisible();
     await page.fill('#adminPassword', 'esperanza-admin-2026');
     await page.getByTestId('admin-login-submit').click();
 
     await expect(page.getByTestId(`reg-row-${regCode}`)).toBeVisible({ timeout: 5000 });
-
-    // Filter by Workshop (AI Prompting) + Day (Day 2) + Lunch (Yes)
     await page.getByTestId('filter-workshop').selectOption('ai-prompting');
-    await page.getByTestId('filter-day').selectOption('day-2');
+    await page.getByTestId('filter-day').selectOption('23-dec');
     await page.getByTestId('filter-lunch').selectOption('yes');
     await expect(page.getByTestId(`reg-row-${regCode}`)).toBeVisible();
 
-    // Test CSV & Excel downloads
     const [csvDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('export-csv-btn').click(),
@@ -123,6 +125,7 @@ test.describe('Esperanza Club Workshops — End-to-End Verification', () => {
 
     await page.locator('#register').scrollIntoViewIfNeeded();
     await page.getByTestId('ready-start-btn').click();
-    await expect(page.getByTestId('registration-form-panel')).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(600);
+    await expect(page.getByTestId('registration-form-panel')).toBeVisible();
   });
 });

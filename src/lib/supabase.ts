@@ -34,7 +34,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   : null;
 
 // --- Local Sandbox Storage (Active ONLY until Supabase .env is configured) ---
-const SANDBOX_STORAGE_KEY = 'esperanza_sandbox_registrations_v1';
+const SANDBOX_STORAGE_KEY = 'esperanza_sandbox_registrations_v2';
 const SANDBOX_SESSION_KEY = 'esperanza_sandbox_admin_jws';
 
 const SEED_REGISTRATIONS: RegistrationRecord[] = [
@@ -46,7 +46,7 @@ const SEED_REGISTRATIONS: RegistrationRecord[] = [
     specialty: 'Computer Science',
     email: 'yasmine.khelifi@univ-jijel.dz',
     workshop_id: 'video-editing',
-    attendance_day: 'day-1',
+    attendance_day: '22-dec',
     wants_lunch: true,
     lunch_fee_da: 200,
     payment_status: 'pay_on_arrival',
@@ -61,7 +61,7 @@ const SEED_REGISTRATIONS: RegistrationRecord[] = [
     specialty: 'الذكاء الاصطناعي والبيانات',
     email: 'abderrahmane.b@univ-jijel.dz',
     workshop_id: 'ai-prompting',
-    attendance_day: 'day-2',
+    attendance_day: '23-dec',
     wants_lunch: true,
     lunch_fee_da: 200,
     payment_status: 'paid',
@@ -75,8 +75,8 @@ const SEED_REGISTRATIONS: RegistrationRecord[] = [
     last_name: 'Boudiaf',
     specialty: 'Architecture & Media',
     email: 'mehdi.boudiaf@example.dz',
-    workshop_id: 'visual-storytelling',
-    attendance_day: 'day-3',
+    workshop_id: 'ai-prompting',
+    attendance_day: '23-dec',
     wants_lunch: false,
     lunch_fee_da: 0,
     payment_status: 'waived',
@@ -91,7 +91,7 @@ const SEED_REGISTRATIONS: RegistrationRecord[] = [
     specialty: 'إعلام واتصال',
     email: 'meriem.bensassi@univ-jijel.dz',
     workshop_id: 'video-editing',
-    attendance_day: 'day-1',
+    attendance_day: '22-dec',
     wants_lunch: true,
     lunch_fee_da: 200,
     payment_status: 'pay_on_arrival',
