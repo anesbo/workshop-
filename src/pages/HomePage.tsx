@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ArrowUp } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { LocationSection } from '../components/LocationSection';
@@ -16,7 +17,9 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
 
   const activeIdxRef = useRef(0);
   const isAnimatingRef = useRef(false);
+  const scrollObjRef = useRef({ y: 0 });
   const touchStartYRef = useRef<number | null>(null);
+  const touchBlockedRef = useRef(false);
 
   const goToSection = useCallback((targetIdx: number) => {
     const clamped = Math.max(0, Math.min(SECTION_IDS.length - 1, targetIdx));
@@ -28,47 +31,47 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
     setActiveIndex(clamped);
 
     isAnimatingRef.current = true;
-    const prevEl = prevIdx !== clamped ? document.getElementById(SECTION_IDS[prevIdx]) : null;
+    gsap.killTweensOf(scrollObjRef.current);
 
-    // Smooth easy-ease fade & subtle tactile end-bump on the entering section
-    const dir = clamped >= prevIdx ? 1 : -1;
-    if (prevEl) {
-      gsap.to(prevEl, { opacity: 0.28, duration: 0.26, ease: 'power2.inOut' });
+    // Lightweight opacity fade only (no heavy section transform that causes WebGL/video frame hitch)
+    if (prevIdx !== clamped) {
+      gsap.fromTo(
+        targetEl,
+        { opacity: 0.42 },
+        { opacity: 1, duration: 0.38, ease: 'power2.out', clearProps: 'opacity' },
+      );
     }
-    gsap.fromTo(
-      targetEl,
-      { opacity: 0.2, y: dir * 22 },
-      { opacity: 1, y: 0, duration: 0.54, delay: 0.08, ease: 'back.out(1.3)' },
-    );
 
-    const targetTop = Math.round(targetEl.getBoundingClientRect().top + window.scrollY);
-    const scrollObj = { y: window.scrollY };
+    const targetTop = targetEl.offsetTop;
+    scrollObjRef.current.y = window.scrollY;
 
-    gsap.to(scrollObj, {
+    gsap.to(scrollObjRef.current, {
       y: targetTop,
-      duration: 0.62,
-      ease: 'power2.inOut',
+      duration: 0.5,
+      ease: 'power3.out',
       onUpdate: () => {
-        window.scrollTo(0, scrollObj.y);
+        window.scrollTo(0, scrollObjRef.current.y);
       },
       onComplete: () => {
-        window.scrollTo(0, targetEl.offsetTop);
-        if (prevEl) gsap.set(prevEl, { opacity: 1, y: 0 });
         window.setTimeout(() => {
           isAnimatingRef.current = false;
-        }, 120);
+        }, 70);
       },
     });
   }, []);
 
-  // Directional wheel & touch section snapping ("scrolling a little takes you to the section in that direction")
+  // Directional wheel & touch section snapping
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < 12) return;
 
-      // Allow normal scrolling if user is focused inside a tall overflowing form container on small screens
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+      if (
+        target &&
+        (target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.closest('[data-allow-inner-scroll="true"]'))
+      ) {
         return;
       }
 
@@ -83,16 +86,31 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      // Never hijack touch drags inside the interactive 3D Globe / Venue canvas or scrollable expanded cards
+      if (
+        target &&
+        (target.closest('[data-globe-interactive="true"]') ||
+          target.closest('[data-allow-inner-scroll="true"]'))
+      ) {
+        touchBlockedRef.current = true;
+        touchStartYRef.current = null;
+        return;
+      }
+      touchBlockedRef.current = false;
       touchStartYRef.current = e.touches[0]?.clientY ?? null;
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (touchStartYRef.current === null || isAnimatingRef.current) return;
+      if (touchBlockedRef.current || touchStartYRef.current === null || isAnimatingRef.current) {
+        touchBlockedRef.current = false;
+        return;
+      }
       const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
       const deltaY = touchStartYRef.current - endY;
       touchStartYRef.current = null;
 
-      if (Math.abs(deltaY) < 48) return;
+      if (Math.abs(deltaY) < 52) return;
       const direction = deltaY > 0 ? 1 : -1;
       const next = activeIdxRef.current + direction;
       if (next >= 0 && next < SECTION_IDS.length) {
@@ -111,7 +129,7 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
     };
   }, [goToSection]);
 
-  // Keep activeIndex synced if scrolled programmatically (e.g. keyboard tab / anchor / tests)
+  // Keep activeIndex synced if scrolled programmatically
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -172,6 +190,21 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
           );
         })}
       </aside>
+
+      {/* Small Bottom-Right Back-to-Top Arrow (visible below Hero) */}
+      <button
+        type="button"
+        data-testid="back-to-top-btn"
+        aria-label="Back to Hero"
+        onClick={() => goToSection(0)}
+        className={`fixed right-4 bottom-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:right-6 sm:bottom-6 sm:h-11 sm:w-11 ${
+          activeIndex > 0
+            ? 'translate-y-0 scale-100 opacity-100'
+            : 'pointer-events-none translate-y-4 scale-90 opacity-0'
+        }`}
+      >
+        <ArrowUp className="h-4 w-4 stroke-[2.2]" />
+      </button>
 
       <main>
         <HeroSection onNavigateSection={goToSection} ready={ready} />

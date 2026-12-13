@@ -84,7 +84,7 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     );
     expect(overflow).toBeLessThanOrEqual(2);
 
-    // Section 3 on mobile: BOTH cards visible inside 0..844px viewport
+    // Section 3 on mobile: BOTH cards visible inside 0..844px viewport, AND zoomed card stays inside 0..844px!
     await page.locator('#workshops').scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     const card1Rect = await page.getByTestId('video-card-video-editing').boundingBox();
@@ -94,7 +94,25 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     expect(card1Rect!.y).toBeGreaterThanOrEqual(0);
     expect(card2Rect!.y + card2Rect!.height).toBeLessThanOrEqual(844);
 
-    // Section 4 Form on mobile: ENTIRE form from top to Confirm button inside 0..844px (ZERO scroll!)
+    // Click card on mobile -> zoomed card stays completely within 0..844px!
+    await page.getByTestId('video-card-ai-prompting').click();
+    await page.waitForTimeout(500);
+    const zoomedRect = await page.getByTestId('video-card-ai-prompting').boundingBox();
+    expect(zoomedRect).not.toBeNull();
+    expect(zoomedRect!.y).toBeGreaterThanOrEqual(0);
+    expect(zoomedRect!.y + zoomedRect!.height).toBeLessThanOrEqual(844);
+    await page.getByTestId('collapse-card-ai-prompting').click();
+    await page.waitForTimeout(400);
+
+    // Verify bottom-right back-to-top button returns to Hero
+    await expect(page.getByTestId('back-to-top-btn')).toHaveCSS('opacity', '1');
+    await page.getByTestId('back-to-top-btn').click();
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
+
+    // Switch to Arabic (RTL) -> open Form -> verify Arabic Back button works reliably!
+    await page.getByTestId('lang-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.locator('#register').scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     await page.getByTestId('ready-start-btn').click();
@@ -106,5 +124,10 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     expect(submitRect).not.toBeNull();
     expect(formRect!.y).toBeGreaterThanOrEqual(0);
     expect(submitRect!.y + submitRect!.height).toBeLessThanOrEqual(844);
+
+    // Click Arabic Back button -> slides back to Ready screen cleanly!
+    await page.getByTestId('form-back-btn').click();
+    await page.waitForTimeout(650);
+    await expect(page.getByTestId('ready-start-btn')).toBeInViewport();
   });
 });

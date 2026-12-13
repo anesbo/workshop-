@@ -167,6 +167,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                 }}
                 data-testid={`video-card-${card.workshop.id}`}
                 data-expanded={isExpanded ? 'true' : 'false'}
+                data-allow-inner-scroll={isExpanded ? 'true' : undefined}
                 onClick={() => {
                   if (!isExpanded) setExpandedId(card.workshop.id);
                 }}
@@ -181,14 +182,14 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                 }}
                 style={{
                   transition:
-                    'flex-grow 380ms cubic-bezier(0.22, 1.15, 0.36, 1), min-height 380ms cubic-bezier(0.22, 1.15, 0.36, 1), max-width 360ms ease, border-color 220ms ease',
+                    'flex-grow 360ms cubic-bezier(0.22, 1.12, 0.36, 1), height 360ms cubic-bezier(0.22, 1.12, 0.36, 1), border-color 220ms ease',
                 }}
-                className={`group relative overflow-hidden rounded-2xl border bg-[#0D0D11] text-start outline-none focus-visible:ring-2 focus-visible:ring-[#D46D77] ${
+                className={`group relative rounded-2xl border bg-[#0D0D11] text-start outline-none focus-visible:ring-2 focus-visible:ring-[#D46D77] ${
                   isExpanded
-                    ? 'min-h-[84svh] w-full flex-1 cursor-default border-[#D46D77] shadow-[0_28px_80px_rgba(212,109,119,0.22)] lg:min-h-[78svh]'
+                    ? 'h-[82svh] max-h-[82svh] w-full flex-1 cursor-default overflow-y-auto border-[#D46D77] shadow-[0_28px_80px_rgba(212,109,119,0.22)] lg:h-[78svh] lg:max-h-[78svh] lg:overflow-hidden'
                     : isSiblingHidden
-                      ? 'pointer-events-none h-0 min-h-0 max-w-0 flex-[0] border-0 opacity-0'
-                      : 'h-[31svh] min-h-[185px] max-h-[260px] flex-1 cursor-pointer border-white/15 hover:border-[#D46D77]/75 lg:h-auto lg:min-h-[420px] lg:max-h-none'
+                      ? 'pointer-events-none h-0 max-h-0 max-w-0 flex-[0] overflow-hidden border-0 opacity-0'
+                      : 'h-[31svh] min-h-[180px] max-h-[250px] flex-1 cursor-pointer overflow-hidden border-white/15 hover:border-[#D46D77]/75 lg:h-auto lg:min-h-[420px] lg:max-h-none'
                 }`}
               >
                 {/* Auto-looped, muted, strictly non-controllable HD video */}
@@ -218,7 +219,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
                 />
 
                 {/* Card Content Layer */}
-                <div className="relative z-10 flex h-full min-h-[inherit] flex-col justify-between p-3.5 sm:p-8">
+                <div className="relative z-10 flex min-h-full flex-col justify-between p-3.5 sm:p-8">
                   {/* Top Bar */}
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-md border border-white/20 bg-black/75 px-2.5 py-0.5 font-mono-tabular text-[10px] font-medium tracking-wider text-white backdrop-blur-xs sm:px-3 sm:py-1 sm:text-[11px]">

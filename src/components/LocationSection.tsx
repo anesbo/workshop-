@@ -451,6 +451,7 @@ export function LocationSection() {
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
 
     const getGlobeCamZ = (aspect: number) =>
@@ -695,7 +696,11 @@ export function LocationSection() {
       dragDistance = 0;
       lastX = e.clientX;
       lastY = e.clientY;
-      domEl.setPointerCapture(e.pointerId);
+      try {
+        domEl.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if unsupported
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -706,14 +711,15 @@ export function LocationSection() {
       lastX = e.clientX;
       lastY = e.clientY;
 
+      const sens = e.pointerType === 'touch' ? 0.0095 : 0.0065;
       if (currentMode === 'globe') {
-        globeGroup.rotation.y += dx * 0.0065;
-        globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + dy * 0.005, -1.0, 1.0);
+        globeGroup.rotation.y += dx * sens;
+        globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + dy * (sens * 0.8), -1.0, 1.0);
       } else {
-        areaGroup.rotation.y += dx * 0.0065;
+        areaGroup.rotation.y += dx * sens;
       }
-      velX = dx * 0.004;
-      velY = dy * 0.003;
+      velX = dx * (sens * 0.55);
+      velY = dy * (sens * 0.42);
     };
 
     const onPointerUp = (e: PointerEvent) => {
@@ -725,7 +731,7 @@ export function LocationSection() {
         // ignore
       }
 
-      if (dragDistance < 8 && currentMode === 'globe') {
+      if (dragDistance < 10 && currentMode === 'globe') {
         const rect = domEl.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -735,9 +741,14 @@ export function LocationSection() {
       }
     };
 
+    const onPointerCancel = () => {
+      isDragging = false;
+    };
+
     domEl.addEventListener('pointerdown', onPointerDown);
     domEl.addEventListener('pointermove', onPointerMove);
     domEl.addEventListener('pointerup', onPointerUp);
+    domEl.addEventListener('pointercancel', onPointerCancel);
 
     const onResize = () => {
       if (!container) return;
@@ -846,6 +857,7 @@ export function LocationSection() {
       domEl.removeEventListener('pointerdown', onPointerDown);
       domEl.removeEventListener('pointermove', onPointerMove);
       domEl.removeEventListener('pointerup', onPointerUp);
+      domEl.removeEventListener('pointercancel', onPointerCancel);
       renderer.dispose();
       if (domEl.parentElement === container) container.removeChild(domEl);
     };
@@ -872,7 +884,9 @@ export function LocationSection() {
       {webglReady ? (
         <div
           ref={mountRef}
-          className="absolute inset-0 z-10 h-full w-full cursor-grab active:cursor-grabbing"
+          data-globe-interactive="true"
+          style={{ touchAction: 'none' }}
+          className="absolute inset-0 z-10 h-full w-full cursor-grab select-none active:cursor-grabbing"
           aria-label="Interactive monochrome 3D globe and architectural model of Scientific Leisure Center Jijel"
         >
           {/* 3D-tracked Jijel Pin on Globe (positioned via direct ref transform -> 0 React re-renders) */}

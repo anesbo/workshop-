@@ -222,12 +222,13 @@ export function ReadyRegisterSection({
       {/* 3D Liquid Glass Video Editing & AI Prompting icons visible on the registration page too */}
       <FloatingGlassIcons variant="register" />
 
-      {/* 200%-WIDE HORIZONTAL TRACK: Entire Ready page slides LEFT to bring Form onto screen */}
-      <div
-        ref={trackRef}
-        dir="ltr"
-        className="relative z-10 flex h-full w-[200%] will-change-transform"
-      >
+      {/* 200%-WIDE HORIZONTAL TRACK wrapped in strict dir="ltr" viewport so Arabic RTL never reverses/clips the slide */}
+      <div dir="ltr" className="relative z-10 h-full w-full overflow-hidden">
+        <div
+          ref={trackRef}
+          dir="ltr"
+          className="flex h-full w-[200%] will-change-transform"
+        >
         {/* PANE 1 (50% of 200% = 100vw): "ARE YOU READY?" — Perfectly centered in 100svh */}
         <div
           dir={isRtl ? 'rtl' : 'ltr'}
@@ -352,8 +353,9 @@ export function ReadyRegisterSection({
                   <div className="min-w-0">
                     <button
                       type="button"
+                      data-testid="form-back-btn"
                       onClick={slideBackToReady}
-                      className="mb-1 inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 transition-colors hover:text-white sm:mb-1.5 sm:text-xs"
+                      className="relative z-20 mb-1 inline-flex min-h-[34px] items-center gap-1.5 pe-3 py-1 text-xs font-medium text-zinc-300 transition-colors hover:text-white sm:mb-1.5"
                     >
                       <BackArrow className="h-3.5 w-3.5" />
                       <span>{t.ready.backToPrompt}</span>
@@ -719,6 +721,7 @@ export function ReadyRegisterSection({
             )}
           </div>
         </div>
+      </div>
       </div>
     </section>
   );
