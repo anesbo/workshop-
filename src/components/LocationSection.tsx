@@ -919,7 +919,7 @@ export function LocationSection() {
       {/* TOP HEADER OVERLAY — Fades UPWARD and disappears when zoomed into the 3D area model */}
       <div
         ref={headerOverlayRef}
-        className={`relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 pt-22 sm:flex-row sm:items-end sm:justify-between sm:px-8 ${
+        className={`relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 pt-10 sm:flex-row sm:items-end sm:justify-between sm:px-8 ${
           viewMode === 'area' ? 'pointer-events-none' : 'pointer-events-none'
         }`}
       >

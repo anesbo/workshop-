@@ -133,7 +133,7 @@ export function VideoShowcaseSection({ onSelectWorkshopToRegister }: VideoShowca
   return (
     <section
       id="workshops"
-      className="snap-section relative flex min-h-svh w-full flex-col justify-center overflow-hidden bg-[#050507] px-4 pt-20 pb-8 text-white sm:px-8"
+      className="snap-section relative flex min-h-svh w-full flex-col justify-center overflow-hidden bg-[#050507] px-4 pt-10 pb-8 text-white sm:px-8"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center">
         {/* Section Header — Fades UPWARD and collapses when a card zooms nearly full-screen */}

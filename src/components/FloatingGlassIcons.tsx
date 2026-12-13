@@ -21,8 +21,8 @@ const HERO_TILES: IconTileSpec[] = [
     depth: 42,
     className: 'left-[5%] top-[22%] h-20 w-20 sm:h-24 sm:w-24',
     svgSize: 'h-11 w-11 sm:h-12 sm:w-12',
-    glitchDur: '4.6s',
-    glitchDelay: '0.4s',
+    glitchDur: '1.6s',
+    glitchDelay: '0.1s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.75">
         <rect x="6" y="10" width="36" height="28" rx="5" />
@@ -40,8 +40,8 @@ const HERO_TILES: IconTileSpec[] = [
     depth: -30,
     className: 'left-[13%] bottom-[18%] h-14 w-14 sm:h-16 sm:w-16',
     svgSize: 'h-8 w-8 sm:h-9 sm:w-9',
-    glitchDur: '5.8s',
-    glitchDelay: '1.7s',
+    glitchDur: '2.1s',
+    glitchDelay: '0.6s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="7" y="9" width="34" height="30" rx="5" />
@@ -60,8 +60,8 @@ const HERO_TILES: IconTileSpec[] = [
     depth: 26,
     className: 'left-[22%] top-[37%] hidden h-13 w-13 lg:flex',
     svgSize: 'h-7 w-7',
-    glitchDur: '4.1s',
-    glitchDelay: '2.5s',
+    glitchDur: '1.5s',
+    glitchDelay: '0.9s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.9">
         <circle cx="15" cy="16" r="4.8" />
@@ -76,8 +76,8 @@ const HERO_TILES: IconTileSpec[] = [
     depth: -36,
     className: 'right-[6%] top-[19%] h-15 w-15 sm:h-18 sm:w-18',
     svgSize: 'h-8 w-8 sm:h-10 sm:w-10',
-    glitchDur: '5.1s',
-    glitchDelay: '0.9s',
+    glitchDur: '1.8s',
+    glitchDelay: '0.3s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="6" y="9" width="36" height="30" rx="5" />
@@ -94,8 +94,8 @@ const HERO_TILES: IconTileSpec[] = [
     depth: 38,
     className: 'right-[10%] bottom-[20%] h-20 w-20 sm:h-24 sm:w-24',
     svgSize: 'h-11 w-11 sm:h-12 sm:w-12',
-    glitchDur: '6.2s',
-    glitchDelay: '2.1s',
+    glitchDur: '2.2s',
+    glitchDelay: '0.7s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.75">
         <line x1="12" y1="16" x2="24" y2="12" strokeOpacity="0.6" />
@@ -119,8 +119,8 @@ const HERO_TILES: IconTileSpec[] = [
     depth: -24,
     className: 'right-[22%] top-[34%] hidden h-14 w-14 lg:flex',
     svgSize: 'h-8 w-8',
-    glitchDur: '4.4s',
-    glitchDelay: '3.1s',
+    glitchDur: '1.65s',
+    glitchDelay: '1.1s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path
@@ -141,8 +141,8 @@ const REGISTER_TILES: IconTileSpec[] = [
     depth: -34,
     className: 'left-[4%] top-[14%] h-15 w-15 sm:h-17 sm:w-17',
     svgSize: 'h-8 w-8 sm:h-9 sm:w-9',
-    glitchDur: '4.9s',
-    glitchDelay: '0.6s',
+    glitchDur: '1.7s',
+    glitchDelay: '0.2s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="7" y="18" width="34" height="22" rx="4" />
@@ -158,8 +158,8 @@ const REGISTER_TILES: IconTileSpec[] = [
     depth: 36,
     className: 'left-[8%] top-[56%] h-20 w-20 sm:h-23 sm:w-23',
     svgSize: 'h-10 w-10 sm:h-12 sm:w-12',
-    glitchDur: '5.5s',
-    glitchDelay: '1.8s',
+    glitchDur: '2.0s',
+    glitchDelay: '0.5s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
         <line x1="10" y1="20" x2="10" y2="28" />
@@ -176,8 +176,8 @@ const REGISTER_TILES: IconTileSpec[] = [
     depth: -26,
     className: 'left-[15%] bottom-[8%] hidden h-13 w-13 xl:flex',
     svgSize: 'h-7 w-7',
-    glitchDur: '4.3s',
-    glitchDelay: '2.7s',
+    glitchDur: '1.55s',
+    glitchDelay: '0.85s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="6" y="13" width="36" height="22" rx="4" />
@@ -192,8 +192,8 @@ const REGISTER_TILES: IconTileSpec[] = [
     depth: 40,
     className: 'right-[5%] top-[30%] h-20 w-20 sm:h-24 sm:w-24',
     svgSize: 'h-11 w-11 sm:h-12 sm:w-12',
-    glitchDur: '5.2s',
-    glitchDelay: '1.1s',
+    glitchDur: '1.85s',
+    glitchDelay: '0.35s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="14" y="14" width="20" height="20" rx="4" />
@@ -214,8 +214,8 @@ const REGISTER_TILES: IconTileSpec[] = [
     depth: -32,
     className: 'right-[12%] bottom-[13%] h-14 w-14 sm:h-16 sm:w-16',
     svgSize: 'h-8 w-8 sm:h-9 sm:w-9',
-    glitchDur: '6.0s',
-    glitchDelay: '2.3s',
+    glitchDur: '2.15s',
+    glitchDelay: '0.75s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <circle cx="24" cy="24" r="15" />
@@ -232,8 +232,8 @@ const REGISTER_TILES: IconTileSpec[] = [
     depth: 28,
     className: 'right-[14%] top-[10%] hidden h-13 w-13 xl:flex',
     svgSize: 'h-7 w-7',
-    glitchDur: '4.5s',
-    glitchDelay: '3.2s',
+    glitchDur: '1.6s',
+    glitchDelay: '1.05s',
     svg: (
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M12 36 L19 16 L36 12 L32 29 Z" />

@@ -19,9 +19,11 @@ test.describe('Esperanza Club Workshops — End-to-End Verification', () => {
     await page.mouse.move(480, 340);
     await page.mouse.click(480, 340);
 
-    // 2. Scroll to Section 2 (#location) & verify 3D zoom
+    // 2. Scroll to Section 2 (#location) & verify Navbar hides below Hero + 3D zoom works
+    await expect(page.locator('header')).toHaveAttribute('data-visible', 'true');
     await page.mouse.wheel(0, 80);
     await page.waitForTimeout(800);
+    await expect(page.locator('header')).toHaveAttribute('data-visible', 'false');
     await page.getByTestId('location-zoom-btn').click();
     const venueMarker = page.getByTestId('area-venue-marker');
     await expect(venueMarker).toBeVisible({ timeout: 5000 });

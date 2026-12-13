@@ -228,7 +228,7 @@ export function ReadyRegisterSection({
         <div
           dir={isRtl ? 'rtl' : 'ltr'}
           aria-hidden={!isFormOpen}
-          className="flex min-h-svh w-1/2 shrink-0 items-center justify-center px-4 py-22 sm:px-8"
+          className="flex min-h-svh w-1/2 shrink-0 items-center justify-center px-4 py-10 sm:px-8"
         >
           <div
             ref={formCardRef}

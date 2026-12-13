@@ -8,6 +8,7 @@ interface NavbarProps {
 
 export function Navbar({ activeSection, onNavigateSection }: NavbarProps) {
   const { t, toggleLang, lang } = useLanguage();
+  const isVisible = activeSection === 'hero';
 
   const navItems = [
     { id: 'hero', index: 0, label: t.nav.hero },
@@ -17,7 +18,14 @@ export function Navbar({ activeSection, onNavigateSection }: NavbarProps) {
   ];
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#050507]/75 text-white backdrop-blur-md">
+    <header
+      data-visible={isVisible ? 'true' : 'false'}
+      className={`fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#050507]/75 text-white backdrop-blur-md transition-all duration-300 ease-out ${
+        isVisible
+          ? 'translate-y-0 opacity-100'
+          : '-translate-y-full opacity-0 pointer-events-none'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand home button */}
         <button
