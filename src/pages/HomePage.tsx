@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { LocationSection } from '../components/LocationSection';
@@ -113,7 +113,7 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
         if (Math.abs(closestEl.offsetTop - window.scrollY) > 4) {
           goToSection(closestIdx);
         }
-      }, 1000);
+      }, 500);
     };
 
     const onScroll = () => {
@@ -191,20 +191,36 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
         })}
       </aside>
 
-      {/* Small Bottom-Right Back-to-Top Arrow (visible below Hero) */}
-      <button
-        type="button"
-        data-testid="back-to-top-btn"
-        aria-label="Back to Hero"
-        onClick={() => goToSection(0)}
-        className={`fixed right-4 bottom-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:right-6 sm:bottom-6 sm:h-11 sm:w-11 ${
-          activeIndex > 0
-            ? 'translate-y-0 scale-100 opacity-100'
-            : 'pointer-events-none translate-y-4 scale-90 opacity-0'
-        }`}
-      >
-        <ArrowUp className="h-4 w-4 stroke-[2.2]" />
-      </button>
+      {/* Bottom-Right Floating Controls: Scroll-Down (ONLY on Section 2) beside Back-to-Top (below Hero) */}
+      <div className="pointer-events-none fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
+        <button
+          type="button"
+          data-testid="location-scroll-down-btn"
+          aria-label="Scroll to Workshops"
+          onClick={() => goToSection(2)}
+          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:h-11 sm:w-11 ${
+            activeIndex === 1
+              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-4 scale-90 opacity-0'
+          }`}
+        >
+          <ArrowDown className="h-4 w-4 stroke-[2.2]" />
+        </button>
+
+        <button
+          type="button"
+          data-testid="back-to-top-btn"
+          aria-label="Back to Hero"
+          onClick={() => goToSection(0)}
+          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:h-11 sm:w-11 ${
+            activeIndex > 0
+              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-4 scale-90 opacity-0'
+          }`}
+        >
+          <ArrowUp className="h-4 w-4 stroke-[2.2]" />
+        </button>
+      </div>
 
       <main>
         <HeroSection onNavigateSection={goToSection} ready={ready} />

@@ -17,11 +17,13 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     await expect(page.locator('header a[href="/admin"]')).toHaveCount(0);
     await expect(page.locator('#hero [data-glass-tile]')).toHaveCount(6);
 
-    // 2. Scroll partially past Hero -> wait 1s after scroll ends -> auto-aligns smoothly to Section 2 (#location)
+    // 2. Scroll partially past Hero -> wait 0.5s after scroll ends -> auto-aligns smoothly to Section 2 (#location)
     await expect(page.locator('header')).toHaveAttribute('data-visible', 'true');
+    await expect(page.getByTestId('location-scroll-down-btn')).toHaveCSS('opacity', '0');
     await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 0.65)));
-    await page.waitForTimeout(1650);
+    await page.waitForTimeout(1150);
     await expect(page.locator('header')).toHaveAttribute('data-visible', 'false');
+    await expect(page.getByTestId('location-scroll-down-btn')).toHaveCSS('opacity', '1');
     const locTop = await page.locator('#location').evaluate((el) => Math.abs(el.getBoundingClientRect().top));
     expect(locTop).toBeLessThanOrEqual(6);
 
@@ -32,9 +34,10 @@ test.describe('Esperanza Club Workshops — Desktop & Mobile Verification', () =
     await page.getByTestId('location-back-globe-btn').click();
     await page.waitForTimeout(650);
 
-    // 3. Scroll to Section 3 (#workshops) -> click AI Prompting -> nearly full-screen card zoom
-    await page.locator('#workshops').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
+    // 3. Use Section 2's dedicated scroll-down button -> glides to Section 3 (#workshops) and button disappears!
+    await page.getByTestId('location-scroll-down-btn').click();
+    await page.waitForTimeout(650);
+    await expect(page.getByTestId('location-scroll-down-btn')).toHaveCSS('opacity', '0');
 
     const aiCard = page.getByTestId('video-card-ai-prompting');
     await aiCard.click();
