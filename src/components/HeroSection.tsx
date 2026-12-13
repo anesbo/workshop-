@@ -7,9 +7,10 @@ import { FloatingGlassIcons } from './FloatingGlassIcons';
 
 interface HeroSectionProps {
   onNavigateSection: (index: number) => void;
+  ready?: boolean;
 }
 
-export function HeroSection({ onNavigateSection }: HeroSectionProps) {
+export function HeroSection({ onNavigateSection, ready = true }: HeroSectionProps) {
   const { t, isRtl } = useLanguage();
   const sectionRef = useRef<HTMLElement | null>(null);
   const logoWrapRef = useRef<HTMLDivElement | null>(null);
@@ -19,8 +20,9 @@ export function HeroSection({ onNavigateSection }: HeroSectionProps) {
 
   const [phraseIdx, setPhraseIdx] = useState(0);
 
-  // GSAP entrance choreography (runs unconditionally for crisp arrival)
+  // GSAP entrance choreography — plays cleanly the moment Preloader finishes
   useEffect(() => {
+    if (!ready) return;
     const section = sectionRef.current;
     if (!section) return;
 
@@ -47,7 +49,7 @@ export function HeroSection({ onNavigateSection }: HeroSectionProps) {
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }, [ready]);
 
   // 3D perspective tilt on logo & counter-parallax on club name behind it
   useEffect(() => {

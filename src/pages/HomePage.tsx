@@ -9,7 +9,7 @@ import type { WorkshopId } from '../types/workshop';
 
 const SECTION_IDS = ['hero', 'location', 'workshops', 'register'] as const;
 
-export function HomePage() {
+export function HomePage({ ready = true }: { ready?: boolean }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [preselectedWorkshop, setPreselectedWorkshop] = useState<WorkshopId | null>(null);
   const [openFormSignal, setOpenFormSignal] = useState(0);
@@ -174,7 +174,7 @@ export function HomePage() {
       </aside>
 
       <main>
-        <HeroSection onNavigateSection={goToSection} />
+        <HeroSection onNavigateSection={goToSection} ready={ready} />
         <LocationSection />
         <VideoShowcaseSection onSelectWorkshopToRegister={handleSelectWorkshopToRegister} />
         <ReadyRegisterSection

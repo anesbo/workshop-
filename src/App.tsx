@@ -1,14 +1,20 @@
+import { useCallback, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LanguageProvider } from './i18n/LanguageContext';
+import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
 import { AdminPage } from './pages/AdminPage';
 
 export function App() {
+  const [appReady, setAppReady] = useState(false);
+  const handleReady = useCallback(() => setAppReady(true), []);
+
   return (
     <LanguageProvider>
+      <Preloader onReady={handleReady} />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomePage ready={appReady} />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -73,12 +73,10 @@ function buildArchitecturalVenueModel(): {
     roughness: 0.55,
     metalness: 0.35,
   });
-  const matWater = new THREE.MeshPhysicalMaterial({
+  const matWater = new THREE.MeshStandardMaterial({
     color: 0x0a0a0f,
-    roughness: 0.08,
-    metalness: 0.85,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
+    roughness: 0.12,
+    metalness: 0.88,
   });
   const matConcreteDark = new THREE.MeshStandardMaterial({
     color: 0x26262e,
@@ -90,21 +88,18 @@ function buildArchitecturalVenueModel(): {
     roughness: 0.52,
     metalness: 0.22,
   });
-  const matPavilionWhite = new THREE.MeshPhysicalMaterial({
+  const matPavilionWhite = new THREE.MeshStandardMaterial({
     color: 0xf7f7fa,
     roughness: 0.22,
-    metalness: 0.12,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.2,
+    metalness: 0.15,
   });
-  const matGlass = new THREE.MeshPhysicalMaterial({
+  // Fast zero-extra-pass architectural glass (avoids transmission full-screen re-render lag)
+  const matGlass = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.08,
-    metalness: 0.1,
-    transmission: 0.55,
+    metalness: 0.35,
     transparent: true,
-    opacity: 0.78,
-    clearcoat: 1.0,
+    opacity: 0.44,
   });
   const matCoreGlow = new THREE.MeshBasicMaterial({
     color: 0xf6c5ca,
@@ -412,22 +407,15 @@ function buildArchitecturalVenueModel(): {
 
 export function LocationSection() {
   const { t } = useLanguage();
+  const sectionRef = useRef<HTMLElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const headerOverlayRef = useRef<HTMLDivElement | null>(null);
   const footerOverlayRef = useRef<HTMLDivElement | null>(null);
+  const pinMarkerRef = useRef<HTMLButtonElement | null>(null);
+  const areaMarkerRef = useRef<HTMLAnchorElement | null>(null);
 
   const [viewMode, setViewMode] = useState<ViewMode>('globe');
   const [webglReady, setWebglReady] = useState(true);
-  const [pinScreenPos, setPinScreenPos] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 50,
-    y: 50,
-    visible: true,
-  });
-  const [areaMarkerPos, setAreaMarkerPos] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 50,
-    y: 42,
-    visible: false,
-  });
 
   const controllerRef = useRef<{
     zoomToArea: () => void;
@@ -443,7 +431,6 @@ export function LocationSection() {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        preserveDrawingBuffer: true,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -454,19 +441,18 @@ export function LocationSection() {
     const initW = Math.max(320, container.clientWidth || window.innerWidth);
     const initH = Math.max(480, container.clientHeight || window.innerHeight);
     const initAspect = initW / initH;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Cap pixel ratio to 1.5 for locked 60fps across retina laptops & mobile GPUs
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(initW, initH);
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
-    // Responsive camera distance so the ENTIRE 3D globe & 3D venue fit cleanly inside portrait mobile screens
     const getGlobeCamZ = (aspect: number) =>
       aspect < 1 ? Math.min(11.2, 5.8 / Math.max(0.42, aspect * 0.96)) : 5.6;
     const getAreaCamPos = (aspect: number) =>
@@ -478,21 +464,19 @@ export function LocationSection() {
     const camera = new THREE.PerspectiveCamera(40, initAspect, 0.1, 100);
     camera.position.set(0, 0.2, getGlobeCamZ(initAspect));
 
-    // Architectural studio 3-point lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
-    scene.add(ambient);
+    // Zero-lag architectural studio lighting (hemisphere + key + pink rim + cool fill)
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x18181f, 0.95);
+    scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
     keyLight.position.set(5, 9, 6);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const pinkRim = new THREE.PointLight(0xd46d77, 1.4, 12);
+    const pinkRim = new THREE.PointLight(0xd46d77, 1.5, 14);
     pinkRim.position.set(-3.5, 2.4, -2.5);
     scene.add(pinkRim);
 
-    const coolFill = new THREE.DirectionalLight(0xe4e4e7, 0.9);
+    const coolFill = new THREE.DirectionalLight(0xe4e4e7, 0.85);
     coolFill.position.set(-5, 3, 4);
     scene.add(coolFill);
 
@@ -585,9 +569,14 @@ export function LocationSection() {
     // GROUP 2: EXPENSIVE 3D ARCHITECTURAL MODEL OF THE VENUE
     // =========================================================
     const { areaGroup, beaconAnchor, beaconCrown, dustPoints } = buildArchitecturalVenueModel();
+    scene.add(areaGroup);
+
+    // Pre-compile ALL shaders for both Globe and Area Model once at startup
+    // so zooming in later has ZERO GPU shader-compilation hitch!
+    areaGroup.visible = true;
+    renderer.compile(scene, camera);
     areaGroup.visible = false;
     areaGroup.scale.setScalar(0.01);
-    scene.add(areaGroup);
 
     // =========================================================
     // INTERACTIONS & GSAP FADE-TO-TOP ZOOM TRANSITION
@@ -770,11 +759,24 @@ export function LocationSection() {
     ro.observe(container);
 
     let rafId = 0;
+    let isSectionVisible = true;
     const tempVec = new THREE.Vector3();
     const camDir = new THREE.Vector3();
     const clock = new THREE.Clock();
 
+    // Pause WebGL render loop when LocationSection is scrolled out of view
+    const visObserver = new IntersectionObserver(
+      (entries) => {
+        isSectionVisible = Boolean(entries[0]?.isIntersecting);
+      },
+      { threshold: 0.02 },
+    );
+    if (sectionRef.current) visObserver.observe(sectionRef.current);
+
     const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      if (!isSectionVisible) return;
+
       const elapsed = clock.getElapsedTime();
 
       if (!isDragging) {
@@ -799,34 +801,47 @@ export function LocationSection() {
       camera.lookAt(0, currentMode === 'area' ? 0.35 : 0, 0);
       renderer.render(scene, camera);
 
+      // Update marker screen positions directly via DOM transform (ZERO React setState per frame!)
+      const cw = container.clientWidth;
+      const ch = container.clientHeight;
+
       if (currentMode === 'globe') {
         pinHead.getWorldPosition(tempVec);
         camDir.copy(camera.position).normalize();
         const frontFacing = tempVec.clone().normalize().dot(camDir) > 0.05;
         tempVec.project(camera);
-        setPinScreenPos({
-          x: (tempVec.x * 0.5 + 0.5) * 100,
-          y: (-tempVec.y * 0.5 + 0.5) * 100,
-          visible: frontFacing,
-        });
-        setAreaMarkerPos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        if (pinMarkerRef.current) {
+          const px = (tempVec.x * 0.5 + 0.5) * cw;
+          const py = (-tempVec.y * 0.5 + 0.5) * ch;
+          pinMarkerRef.current.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -100%)`;
+          pinMarkerRef.current.style.opacity = frontFacing ? '1' : '0';
+          pinMarkerRef.current.style.pointerEvents = frontFacing ? 'auto' : 'none';
+        }
+        if (areaMarkerRef.current) {
+          areaMarkerRef.current.style.opacity = '0';
+          areaMarkerRef.current.style.pointerEvents = 'none';
+        }
       } else {
         beaconAnchor.getWorldPosition(tempVec);
         tempVec.project(camera);
-        setAreaMarkerPos({
-          x: (tempVec.x * 0.5 + 0.5) * 100,
-          y: (-tempVec.y * 0.5 + 0.5) * 100,
-          visible: true,
-        });
-        setPinScreenPos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        if (areaMarkerRef.current) {
+          const px = (tempVec.x * 0.5 + 0.5) * cw;
+          const py = (-tempVec.y * 0.5 + 0.5) * ch;
+          areaMarkerRef.current.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -100%)`;
+          areaMarkerRef.current.style.opacity = '1';
+          areaMarkerRef.current.style.pointerEvents = 'auto';
+        }
+        if (pinMarkerRef.current) {
+          pinMarkerRef.current.style.opacity = '0';
+          pinMarkerRef.current.style.pointerEvents = 'none';
+        }
       }
-
-      rafId = requestAnimationFrame(animate);
     };
     rafId = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(rafId);
+      visObserver.disconnect();
       ro.disconnect();
       domEl.removeEventListener('pointerdown', onPointerDown);
       domEl.removeEventListener('pointermove', onPointerMove);
@@ -839,7 +854,8 @@ export function LocationSection() {
   return (
     <section
       id="location"
-      className="snap-section relative flex h-svh min-h-[640px] w-full flex-col justify-between overflow-hidden bg-[#050507] text-white"
+      ref={sectionRef}
+      className="snap-section relative flex h-svh min-h-[600px] w-full flex-col justify-between overflow-hidden bg-[#050507] text-white"
     >
       {/* Subtle monochrome hairline grid backdrop */}
       <div
@@ -859,46 +875,44 @@ export function LocationSection() {
           className="absolute inset-0 z-10 h-full w-full cursor-grab active:cursor-grabbing"
           aria-label="Interactive monochrome 3D globe and architectural model of Scientific Leisure Center Jijel"
         >
-          {/* 3D-tracked Jijel Pin on Globe */}
-          {viewMode === 'globe' && pinScreenPos.visible && (
-            <button
-              type="button"
-              data-testid="globe-pin-marker"
-              onClick={() => controllerRef.current?.zoomToArea()}
-              style={{ left: `${pinScreenPos.x}%`, top: `${pinScreenPos.y}%` }}
-              className="group absolute z-20 -mt-3 -translate-x-1/2 -translate-y-full flex items-center gap-2 rounded-full border border-white/80 bg-black/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-white shadow-[0_12px_32px_rgba(0,0,0,0.9)] transition-transform duration-150 hover:scale-105 hover:border-[#D46D77]"
-            >
-              <span className="h-2 w-2 rounded-full bg-[#D46D77]" />
-              <span className="font-mono-tabular whitespace-nowrap">{t.location.pinLabel}</span>
-            </button>
-          )}
+          {/* 3D-tracked Jijel Pin on Globe (positioned via direct ref transform -> 0 React re-renders) */}
+          <button
+            ref={pinMarkerRef}
+            type="button"
+            data-testid="globe-pin-marker"
+            onClick={() => controllerRef.current?.zoomToArea()}
+            style={{ left: 0, top: 0, opacity: 0, pointerEvents: 'none' }}
+            className="group absolute z-20 -mt-3 flex items-center gap-2 rounded-full border border-white/80 bg-black/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-white shadow-[0_12px_32px_rgba(0,0,0,0.9)] transition-colors duration-150 hover:border-[#D46D77] will-change-transform"
+          >
+            <span className="h-2 w-2 rounded-full bg-[#D46D77]" />
+            <span className="font-mono-tabular whitespace-nowrap">{t.location.pinLabel}</span>
+          </button>
 
           {/* 3D-tracked Location Marker over the Landmark Pavilion -> Google Maps */}
-          {viewMode === 'area' && areaMarkerPos.visible && (
-            <a
-              href={VENUE_INFO.googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="area-venue-marker"
-              style={{ left: `${areaMarkerPos.x}%`, top: `${areaMarkerPos.y}%` }}
-              className="group absolute z-20 -translate-x-1/2 -translate-y-full flex flex-col items-center focus-visible:outline-2 focus-visible:outline-[#D46D77]"
-            >
-              <div className="flex items-center gap-2.5 rounded-xl border border-white bg-white px-4 py-2.5 text-black shadow-[0_20px_48px_rgba(0,0,0,0.9)] transition-transform duration-150 group-hover:-translate-y-1">
-                <MapPin className="h-5 w-5 shrink-0 text-[#D46D77] stroke-[2.2]" />
-                <div className="text-start">
-                  <p className="text-sm font-bold leading-tight whitespace-nowrap">
-                    {t.location.venueName}
-                  </p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-zinc-600">
-                    <span>{t.location.markerHint}</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </p>
-                </div>
+          <a
+            ref={areaMarkerRef}
+            href={VENUE_INFO.googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="area-venue-marker"
+            style={{ left: 0, top: 0, opacity: 0, pointerEvents: 'none' }}
+            className="group absolute z-20 flex flex-col items-center focus-visible:outline-2 focus-visible:outline-[#D46D77] will-change-transform"
+          >
+            <div className="flex items-center gap-2.5 rounded-xl border border-white bg-white px-4 py-2.5 text-black shadow-[0_20px_48px_rgba(0,0,0,0.9)] transition-transform duration-150 group-hover:-translate-y-1">
+              <MapPin className="h-5 w-5 shrink-0 text-[#D46D77] stroke-[2.2]" />
+              <div className="text-start">
+                <p className="text-sm font-bold leading-tight whitespace-nowrap">
+                  {t.location.venueName}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-zinc-600">
+                  <span>{t.location.markerHint}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </p>
               </div>
-              <span className="h-6 w-px bg-white" />
-              <span className="h-2.5 w-2.5 rounded-full border-2 border-black bg-[#D46D77]" />
-            </a>
-          )}
+            </div>
+            <span className="h-6 w-px bg-white" />
+            <span className="h-2.5 w-2.5 rounded-full border-2 border-black bg-[#D46D77]" />
+          </a>
         </div>
       ) : (
         <div className="relative z-20 m-auto flex flex-col items-center gap-4 rounded-xl border border-white/15 bg-zinc-950 p-8 text-center">

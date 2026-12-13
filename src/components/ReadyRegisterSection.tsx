@@ -266,16 +266,16 @@ export function ReadyRegisterSection({
           </button>
         </div>
 
-        {/* PANE 2 (50% of 200% = 100vw): REGISTRATION FORM — Perfectly centered via my-auto, never clips on short screens */}
+        {/* PANE 2 (50% of 200% = 100vw): REGISTRATION FORM — Fits completely in ONE screen on mobile (zero scroll!) */}
         <div
           dir={isRtl ? 'rtl' : 'ltr'}
           aria-hidden={!isFormOpen}
-          className="flex h-full w-1/2 shrink-0 items-start justify-center overflow-y-auto px-4 py-5 sm:px-8"
+          className="flex h-full w-1/2 shrink-0 items-center justify-center overflow-hidden px-3 py-3 sm:px-8 sm:py-5"
         >
           <div
             ref={formCardRef}
             data-testid="registration-form-panel"
-            className="mx-auto my-auto w-full max-w-2xl rounded-2xl border border-[#D46D77]/35 bg-[#0A0A0E]/90 p-5 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:p-6"
+            className="mx-auto w-full max-w-2xl rounded-2xl border border-[#D46D77]/35 bg-[#0A0A0E]/92 p-3.5 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:p-6"
           >
             {confirmed ? (
               /* Confirmation Card */
@@ -346,23 +346,23 @@ export function ReadyRegisterSection({
                 </div>
               </div>
             ) : (
-              /* Registration Form */
+              /* Registration Form — Compact one-screen layout on mobile & balanced spacious layout on desktop */
               <form onSubmit={handleSubmit} noValidate>
-                <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-                  <div>
+                <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5 sm:pb-4">
+                  <div className="min-w-0">
                     <button
                       type="button"
                       onClick={slideBackToReady}
-                      className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
+                      className="mb-1 inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 transition-colors hover:text-white sm:mb-1.5 sm:text-xs"
                     >
                       <BackArrow className="h-3.5 w-3.5" />
                       <span>{t.ready.backToPrompt}</span>
                     </button>
-                    <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                    <h3 className="font-display text-lg leading-tight font-bold text-white sm:text-2xl">
                       {t.form.title}
                     </h3>
-                    <p className="mt-1 flex items-center gap-2 text-xs text-zinc-400 sm:text-sm">
-                      <Calendar className="h-3.5 w-3.5 shrink-0 text-[#D46D77]" />
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-400 sm:mt-1 sm:text-xs">
+                      <Calendar className="h-3 w-3 shrink-0 text-[#D46D77] sm:h-3.5 sm:w-3.5" />
                       <span>{t.form.subtitle}</span>
                     </p>
                   </div>
@@ -370,7 +370,7 @@ export function ReadyRegisterSection({
                     src="/assets/logo-emblem.png"
                     alt=""
                     aria-hidden="true"
-                    className="hidden h-9 w-auto object-contain sm:block"
+                    className="mt-1 h-6 w-auto shrink-0 object-contain sm:h-9"
                   />
                 </div>
 
@@ -386,10 +386,10 @@ export function ReadyRegisterSection({
                   aria-hidden="true"
                 />
 
-                {/* Personal Information Grid */}
-                <div className="mt-4 grid grid-cols-1 gap-x-3.5 gap-y-2 sm:grid-cols-2">
+                {/* Personal Information Grid — 2 columns even on mobile so entire form fits in ONE screen! */}
+                <div className="mt-2.5 grid grid-cols-2 gap-x-2.5 gap-y-2 sm:mt-4 sm:gap-x-3.5 sm:gap-y-2.5">
                   <div>
-                    <label htmlFor="firstName" className="block text-xs font-medium text-white">
+                    <label htmlFor="firstName" className="block text-[11px] font-medium text-white sm:text-xs">
                       {t.form.firstName} *
                     </label>
                     <input
@@ -404,19 +404,21 @@ export function ReadyRegisterSection({
                       placeholder={t.form.firstNamePlaceholder}
                       aria-invalid={Boolean(getFieldError('first_name'))}
                       aria-describedby="err-firstName"
-                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                      className={`mt-1 h-9 w-full rounded-lg border bg-[#13131A] px-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none sm:h-11 sm:px-3.5 sm:text-sm ${
                         getFieldError('first_name')
                           ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                           : 'border-white/15 focus:border-[#D46D77]'
                       }`}
                     />
-                    <p id="err-firstName" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
-                      {getFieldError('first_name') ?? ''}
-                    </p>
+                    {getFieldError('first_name') && (
+                      <p id="err-firstName" className="mt-0.5 text-[10px] text-[#EB8490] sm:text-xs">
+                        {getFieldError('first_name')}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label htmlFor="lastName" className="block text-xs font-medium text-white">
+                    <label htmlFor="lastName" className="block text-[11px] font-medium text-white sm:text-xs">
                       {t.form.lastName} *
                     </label>
                     <input
@@ -431,19 +433,21 @@ export function ReadyRegisterSection({
                       placeholder={t.form.lastNamePlaceholder}
                       aria-invalid={Boolean(getFieldError('last_name'))}
                       aria-describedby="err-lastName"
-                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                      className={`mt-1 h-9 w-full rounded-lg border bg-[#13131A] px-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none sm:h-11 sm:px-3.5 sm:text-sm ${
                         getFieldError('last_name')
                           ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                           : 'border-white/15 focus:border-[#D46D77]'
                       }`}
                     />
-                    <p id="err-lastName" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
-                      {getFieldError('last_name') ?? ''}
-                    </p>
+                    {getFieldError('last_name') && (
+                      <p id="err-lastName" className="mt-0.5 text-[10px] text-[#EB8490] sm:text-xs">
+                        {getFieldError('last_name')}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label htmlFor="specialty" className="block text-xs font-medium text-white">
+                    <label htmlFor="specialty" className="block truncate text-[11px] font-medium text-white sm:text-xs">
                       {t.form.specialty} *
                     </label>
                     <input
@@ -457,19 +461,21 @@ export function ReadyRegisterSection({
                       placeholder={t.form.specialtyPlaceholder}
                       aria-invalid={Boolean(getFieldError('specialty'))}
                       aria-describedby="err-specialty"
-                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                      className={`mt-1 h-9 w-full rounded-lg border bg-[#13131A] px-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none sm:h-11 sm:px-3.5 sm:text-sm ${
                         getFieldError('specialty')
                           ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                           : 'border-white/15 focus:border-[#D46D77]'
                       }`}
                     />
-                    <p id="err-specialty" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
-                      {getFieldError('specialty') ?? ''}
-                    </p>
+                    {getFieldError('specialty') && (
+                      <p id="err-specialty" className="mt-0.5 text-[10px] text-[#EB8490] sm:text-xs">
+                        {getFieldError('specialty')}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label htmlFor="email" className="block text-xs font-medium text-white">
+                    <label htmlFor="email" className="block text-[11px] font-medium text-white sm:text-xs">
                       {t.form.email} *
                     </label>
                     <input
@@ -484,27 +490,29 @@ export function ReadyRegisterSection({
                       placeholder={t.form.emailPlaceholder}
                       aria-invalid={Boolean(getFieldError('email'))}
                       aria-describedby="err-email"
-                      className={`mt-1 h-11 w-full rounded-lg border bg-[#13131A] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none ${
+                      className={`mt-1 h-9 w-full rounded-lg border bg-[#13131A] px-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none sm:h-11 sm:px-3.5 sm:text-sm ${
                         getFieldError('email')
                           ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                           : 'border-white/15 focus:border-[#D46D77]'
                       }`}
                     />
-                    <p id="err-email" className="mt-1 min-h-[14px] text-xs text-[#EB8490]">
-                      {getFieldError('email') ?? ''}
-                    </p>
+                    {getFieldError('email') && (
+                      <p id="err-email" className="mt-0.5 text-[10px] text-[#EB8490] sm:text-xs">
+                        {getFieldError('email')}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Workshop Selection (Video Editing OR AI Prompting — strictly choose one) */}
-                <fieldset className="mt-3">
-                  <legend className="text-xs font-medium text-white">
+                {/* Workshop Selection — 2 columns side-by-side on mobile & desktop */}
+                <fieldset className="mt-2.5 sm:mt-3.5">
+                  <legend className="text-[11px] font-medium text-white sm:text-xs">
                     {t.form.workshopLabel} *
                   </legend>
                   <div
                     role="radiogroup"
                     aria-label={t.form.workshopLabel}
-                    className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    className="mt-1.5 grid grid-cols-2 gap-2 sm:mt-2 sm:gap-3"
                   >
                     {WORKSHOPS.map((w) => {
                       const active = workshopId === w.id;
@@ -516,37 +524,41 @@ export function ReadyRegisterSection({
                           aria-checked={active}
                           data-testid={`workshop-option-${w.id}`}
                           onClick={() => handleWorkshopChange(w.id)}
-                          className={`flex flex-col justify-between rounded-xl border p-3.5 text-start transition-colors duration-150 ${
+                          className={`flex flex-col justify-between rounded-xl border p-2.5 text-start transition-colors duration-150 sm:p-3.5 ${
                             active
                               ? 'border-[#D46D77] bg-[#D46D77]/15 text-white ring-1 ring-[#D46D77]/60'
                               : 'border-white/15 bg-[#13131A] text-zinc-400 hover:border-[#D46D77]/50 hover:text-white'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="text-sm font-semibold text-white">
+                          <div className="flex items-start justify-between gap-1.5">
+                            <span className="text-xs font-semibold leading-tight text-white sm:text-sm">
                               {w.shortTitle[lang]}
                             </span>
                             <span
-                              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border sm:mt-0.5 sm:h-5 sm:w-5 ${
                                 active
                                   ? 'border-[#D46D77] bg-[#D46D77] text-black'
                                   : 'border-white/30'
                               }`}
                             >
-                              {active && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
+                              {active && <Check className="h-3 w-3 stroke-[2.5] sm:h-3.5 sm:w-3.5" />}
                             </span>
                           </div>
-                          <p className="mt-1.5 text-xs text-zinc-400">{w.level[lang]}</p>
+                          <p className="mt-1 text-[10px] text-zinc-400 sm:mt-1.5 sm:text-xs">
+                            {w.level[lang]}
+                          </p>
                         </button>
                       );
                     })}
                   </div>
                 </fieldset>
 
-                {/* 2-Day Workshop Dates: 22 Dec & 23 Dec (NO generic days, NO time strings) */}
-                <fieldset className="mt-4">
-                  <legend className="text-xs font-medium text-white">{t.form.dateLabel} *</legend>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
+                {/* 2-Day Workshop Dates: 22 Dec & 23 Dec */}
+                <fieldset className="mt-2.5 sm:mt-3.5">
+                  <legend className="text-[11px] font-medium text-white sm:text-xs">
+                    {t.form.dateLabel} *
+                  </legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2 sm:mt-2 sm:gap-3">
                     {ATTENDANCE_DAYS.map((day) => {
                       const active = attendanceDay === day.id;
                       return (
@@ -555,13 +567,13 @@ export function ReadyRegisterSection({
                           type="button"
                           data-testid={`day-option-${day.id}`}
                           onClick={() => setAttendanceDay(day.id)}
-                          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ${
+                          className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 sm:h-11 sm:gap-2 sm:px-4 sm:text-sm ${
                             active
                               ? 'border-[#D46D77] bg-[#D46D77] text-black'
                               : 'border-white/15 bg-[#13131A] text-zinc-300 hover:border-[#D46D77]/60 hover:text-white'
                           }`}
                         >
-                          <Calendar className="h-4 w-4" />
+                          <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           <span>{day.label[lang]}</span>
                         </button>
                       );
@@ -569,10 +581,10 @@ export function ReadyRegisterSection({
                   </div>
                 </fieldset>
 
-                {/* Calm, Eye-Pleasing Lunch Reservation Card (Optional 200 DA — Paid upon arrival) */}
+                {/* Calm, Eye-Pleasing Lunch Reservation Card — Compact on mobile */}
                 <label
                   htmlFor="wantsLunch"
-                  className={`group mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border p-3.5 transition-all duration-300 ease-out sm:p-4 ${
+                  className={`group mt-2.5 flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 transition-all duration-300 ease-out sm:mt-4 sm:gap-4 sm:rounded-2xl sm:p-4 ${
                     wantsLunch
                       ? 'border-[#D46D77]/40 bg-[#D46D77]/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                       : 'border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]'
@@ -587,24 +599,23 @@ export function ReadyRegisterSection({
                     className="sr-only"
                   />
 
-                  {/* Soft icon medallion */}
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors duration-300 ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors duration-300 sm:h-11 sm:w-11 sm:rounded-xl ${
                       wantsLunch
                         ? 'border-[#D46D77]/35 bg-[#D46D77]/15 text-[#E8A0A7]'
                         : 'border-white/10 bg-white/[0.04] text-zinc-400 group-hover:text-zinc-200'
                     }`}
                   >
-                    <Utensils className="h-5 w-5 stroke-[1.6]" />
+                    <Utensils className="h-4 w-4 stroke-[1.6] sm:h-5 sm:w-5" />
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-zinc-100">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="text-xs font-medium text-zinc-100 sm:text-sm">
                         {t.form.lunchTitle}
                       </span>
                       <span
-                        className={`font-mono-tabular rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-300 ${
+                        className={`font-mono-tabular rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors duration-300 sm:px-2.5 sm:text-[11px] ${
                           wantsLunch
                             ? 'bg-[#D46D77]/20 text-[#F1C1C6]'
                             : 'bg-white/[0.06] text-zinc-400'
@@ -613,24 +624,23 @@ export function ReadyRegisterSection({
                         {t.form.lunchPriceBadge}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                    <p className="mt-0.5 line-clamp-1 text-[10px] leading-snug text-zinc-400 sm:mt-1 sm:line-clamp-none sm:text-xs sm:leading-relaxed">
                       {t.form.lunchDesc}
                     </p>
                   </div>
 
-                  {/* Calm tactile pill toggle switch */}
                   <span
                     aria-hidden="true"
-                    className={`relative flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300 ${
+                    className={`relative flex h-5 w-9 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300 sm:h-6 sm:w-11 ${
                       wantsLunch
                         ? 'border-[#D46D77]/50 bg-[#D46D77]/75'
                         : 'border-white/15 bg-white/10'
                     }`}
                   >
                     <span
-                      className={`h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out ${
+                      className={`h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out sm:h-4.5 sm:w-4.5 ${
                         wantsLunch
-                          ? 'translate-x-5 rtl:-translate-x-5'
+                          ? 'translate-x-4 rtl:-translate-x-4 sm:translate-x-5 sm:rtl:-translate-x-5'
                           : 'translate-x-0'
                       }`}
                     />
@@ -643,12 +653,14 @@ export function ReadyRegisterSection({
                     ref={errorAlertRef}
                     role="alert"
                     data-testid="form-validation-banner"
-                    className="mt-4 flex items-start gap-3 rounded-xl border border-[#F0717E]/50 bg-[#230B10] px-4 py-3 text-xs text-white"
+                    className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#F0717E]/50 bg-[#230B10] px-3 py-2 text-[11px] text-white sm:mt-3.5 sm:items-start sm:gap-3 sm:px-4 sm:py-3 sm:text-xs"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F0717E]" />
-                    <div>
-                      <p className="font-semibold text-[#F6B3BA]">{t.form.errors.summaryTitle}</p>
-                      <p className="mt-0.5 text-zinc-300">{validationBanner.join(' · ')}</p>
+                    <AlertCircle className="h-4 w-4 shrink-0 text-[#F0717E]" />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[#F6B3BA]">
+                        {t.form.errors.summaryTitle}
+                      </p>
+                      <p className="truncate text-zinc-300">{validationBanner.join(' · ')}</p>
                     </div>
                   </div>
                 )}
@@ -657,22 +669,22 @@ export function ReadyRegisterSection({
                   <div
                     role="alert"
                     data-testid="form-server-error"
-                    className="mt-4 rounded-lg border border-[#D46D77]/60 bg-[#3B1119] px-4 py-2.5 text-sm text-white"
+                    className="mt-2.5 rounded-lg border border-[#D46D77]/60 bg-[#3B1119] px-3 py-2 text-xs text-white sm:mt-3.5 sm:px-4 sm:py-2.5 sm:text-sm"
                   >
                     {serverError}
                   </div>
                 )}
 
-                {/* Summary & Submit Bar */}
-                <div className="mt-5 flex flex-col items-stretch justify-between gap-4 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-xs text-zinc-400">{t.form.dueOnArrival}</p>
+                {/* Summary & Submit Bar — Single horizontal row even on mobile! */}
+                <div className="mt-3 flex flex-row items-center justify-between gap-3 border-t border-white/10 pt-3 sm:mt-5 sm:pt-4">
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-zinc-400 sm:text-xs">{t.form.dueOnArrival}</p>
                     <p
                       data-testid="arrival-total"
-                      className="font-mono-tabular text-xl font-bold text-white"
+                      className="font-mono-tabular text-base font-bold text-white sm:text-xl"
                     >
                       {wantsLunch ? `${LUNCH_PRICE_DA} DA` : `0 DA`}
-                      <span className="ms-2 text-xs font-normal text-zinc-400">
+                      <span className="ms-1.5 hidden text-xs font-normal text-zinc-400 sm:inline">
                         {wantsLunch ? '' : `(${t.form.freeEntry})`}
                       </span>
                     </p>
@@ -683,7 +695,7 @@ export function ReadyRegisterSection({
                     data-testid="submit-registration-btn"
                     disabled={submitting}
                     aria-busy={submitting}
-                    className="inline-flex min-h-[48px] min-w-[200px] items-center justify-center gap-2 rounded-lg bg-[#D46D77] px-6 py-3 text-sm font-semibold text-black transition-all duration-150 hover:bg-[#EB8490] disabled:opacity-65"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#D46D77] px-4 text-xs font-semibold text-black transition-all duration-150 hover:bg-[#EB8490] disabled:opacity-65 sm:h-12 sm:min-w-[200px] sm:px-6 sm:text-sm"
                   >
                     {submitting ? (
                       <>
@@ -699,7 +711,7 @@ export function ReadyRegisterSection({
                   </button>
                 </div>
 
-                <p className="mt-3 flex items-center gap-1.5 text-[11px] text-zinc-500">
+                <p className="mt-2 hidden items-center gap-1.5 text-[11px] text-zinc-500 sm:mt-3 sm:flex">
                   <Lock className="h-3.5 w-3.5 shrink-0" />
                   <span>{t.form.securityNote}</span>
                 </p>
