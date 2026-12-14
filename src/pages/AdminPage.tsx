@@ -22,8 +22,7 @@ import {
   deleteRegistration,
   fetchAllRegistrations,
   getAdminSession,
-  isSupabaseConfigured,
-  restoreSandboxRegistration,
+  restoreRegistration,
   signInAdmin,
   signOutAdmin,
   updatePaymentStatus,
@@ -46,9 +45,7 @@ export function AdminPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
-  const [emailInput, setEmailInput] = useState(
-    isSupabaseConfigured ? '' : 'admin@esperanza.club',
-  );
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -88,7 +85,7 @@ export function AdminPage() {
     const res = await signInAdmin(emailInput, passwordInput);
     setLoggingIn(false);
     if (res.error || !res.email) {
-      setLoginError(isSupabaseConfigured && res.error ? res.error : t.admin.login.error);
+      setLoginError(res.error ?? t.admin.login.error);
       return;
     }
     setAdminEmail(res.email);
@@ -127,7 +124,7 @@ export function AdminPage() {
     if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
     const toRestore = deletedUndo;
     setDeletedUndo(null);
-    await restoreSandboxRegistration(toRestore);
+    await restoreRegistration(toRestore);
     await loadData();
   };
 
@@ -217,17 +214,11 @@ export function AdminPage() {
         </div>
       </header>
 
-      {/* Connection / Security Status Strip */}
-      <div
-        className={`border-b px-4 py-2 text-center text-xs font-medium ${
-          isSupabaseConfigured
-            ? 'border-emerald-500/20 bg-emerald-950/35 text-emerald-200'
-            : 'border-[#D46D77]/25 bg-[#12090C] text-zinc-300'
-        }`}
-      >
+      {/* Security Status Strip */}
+      <div className="border-b border-emerald-500/20 bg-emerald-950/35 px-4 py-2 text-center text-xs font-medium text-emerald-200">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#D46D77]" />
-          <span>{isSupabaseConfigured ? t.admin.liveBanner : t.admin.sandboxBanner}</span>
+          <span>{t.admin.liveBanner}</span>
         </span>
       </div>
 
@@ -295,12 +286,6 @@ export function AdminPage() {
               {loggingIn && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{t.admin.login.submit}</span>
             </button>
-
-            {!isSupabaseConfigured && (
-              <p className="mt-4 rounded-lg border border-white/10 bg-black p-3 font-mono-tabular text-[11px] text-zinc-400">
-                {t.admin.login.sandboxHint}
-              </p>
-            )}
           </form>
         </main>
       ) : (

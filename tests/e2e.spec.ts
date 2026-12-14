@@ -7,6 +7,32 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
+    // Intercept live registration API in tests so Playwright never writes dummy data to production Supabase
+    await page.route('**/functions/v1/register', async (route) => {
+      const body = route.request().postDataJSON();
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          registration: {
+            id: 'test-uuid-1',
+            registration_code: 'ESP-1A2B3C4D',
+            first_name: body.first_name,
+            last_name: body.last_name,
+            specialty: body.specialty,
+            email: body.email,
+            workshop_id: body.workshop_id,
+            attendance_day: body.attendance_day,
+            wants_lunch: body.wants_lunch,
+            lunch_fee_da: body.wants_lunch ? 200 : 0,
+            payment_status: 'pay_on_arrival',
+            preferred_language: body.preferred_language,
+            created_at: new Date().toISOString(),
+          },
+        }),
+      });
+    });
+
     await page.goto('/');
     await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
 
@@ -78,15 +104,12 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     const regCode = (await page.getByTestId('confirmed-code').textContent())?.trim() ?? '';
     expect(regCode).toMatch(/^ESP-[0-9A-F]{8}$/);
 
-    // 3. Verify Linux + Both Days registration & filter in /admin
+    // 3. Verify /admin renders live login screen with NO sandbox hint/banner
     await page.goto('/admin');
     await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
-    await page.fill('#adminPassword', 'esperanza-admin-2026');
-    await page.getByTestId('admin-login-submit').click();
-    await page.getByTestId('filter-workshop').selectOption('linux');
-    await page.getByTestId('filter-day').selectOption('both-days');
-    await expect(page.getByTestId(`reg-row-${regCode}`)).toBeVisible({ timeout: 5000 });
-    await expect(page.getByTestId(`reg-row-${regCode}`)).toContainText('22 & 23 Dec');
+    await expect(page.getByTestId('admin-login-form')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('Sandbox');
+    await expect(page.locator('#adminEmail')).toHaveValue('');
 
     expect(errors).toEqual([]);
   });

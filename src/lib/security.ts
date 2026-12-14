@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from 'jose';
+import { SignJWT } from 'jose';
 import { z } from 'zod';
 import type { RegistrationPayload } from '../types/workshop';
 
@@ -54,7 +54,7 @@ export function checkClientThrottle(): { allowed: boolean; retryAfterSec: number
 }
 
 function getJwsSecretBytes(): Uint8Array {
-  const envSecret = import.meta.env.VITE_JWS_CLIENT_KEY;
+  const envSecret = import.meta.env.JWS_CLIENT_KEY || import.meta.env.VITE_JWS_CLIENT_KEY;
   const key =
     typeof envSecret === 'string' && envSecret.trim().length >= 16
       ? envSecret.trim()
@@ -90,37 +90,6 @@ export async function createRegistrationJws(payload: RegistrationPayload): Promi
     .setIssuedAt()
     .setExpirationTime('2m')
     .sign(getJwsSecretBytes());
-}
-
-/**
- * Issues and verifies local sandbox admin JWS session tokens (used only when
- * Supabase env vars are not yet configured).
- */
-export async function createSandboxAdminJws(email: string): Promise<string> {
-  return new SignJWT({ email, role: 'super_admin', mode: 'sandbox' })
-    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
-    .setIssuer('esperanza-web')
-    .setAudience('esperanza-admin')
-    .setJti(randomJti())
-    .setIssuedAt()
-    .setExpirationTime('4h')
-    .sign(getJwsSecretBytes());
-}
-
-export async function verifySandboxAdminJws(token: string): Promise<{ email: string; role: string } | null> {
-  try {
-    const { payload } = await jwtVerify(token, getJwsSecretBytes(), {
-      algorithms: ['HS256'],
-      issuer: 'esperanza-web',
-      audience: 'esperanza-admin',
-    });
-    if (typeof payload.email === 'string' && typeof payload.role === 'string') {
-      return { email: payload.email, role: payload.role };
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 /**
