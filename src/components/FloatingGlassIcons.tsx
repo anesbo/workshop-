@@ -19,8 +19,8 @@ const HERO_TILES: IconTileSpec[] = [
   {
     id: 'h-timeline',
     depth: 42,
-    className: 'left-[5%] top-[22%] h-20 w-20 sm:h-24 sm:w-24',
-    svgSize: 'h-11 w-11 sm:h-12 sm:w-12',
+    className: 'left-[4%] top-[23%] h-11 w-11 sm:left-[5%] sm:top-[22%] sm:h-24 sm:w-24',
+    svgSize: 'h-6 w-6 sm:h-12 sm:w-12',
     glitchDur: '1.6s',
     glitchDelay: '0.1s',
     svg: (
@@ -38,8 +38,8 @@ const HERO_TILES: IconTileSpec[] = [
   {
     id: 'h-film',
     depth: -30,
-    className: 'left-[13%] bottom-[18%] h-14 w-14 sm:h-16 sm:w-16',
-    svgSize: 'h-8 w-8 sm:h-9 sm:w-9',
+    className: 'left-[8%] bottom-[20%] h-9 w-9 sm:left-[13%] sm:bottom-[18%] sm:h-16 sm:w-16',
+    svgSize: 'h-5 w-5 sm:h-9 sm:w-9',
     glitchDur: '2.1s',
     glitchDelay: '0.6s',
     svg: (
@@ -74,8 +74,8 @@ const HERO_TILES: IconTileSpec[] = [
   {
     id: 'h-terminal',
     depth: -36,
-    className: 'right-[6%] top-[19%] h-15 w-15 sm:h-18 sm:w-18',
-    svgSize: 'h-8 w-8 sm:h-10 sm:w-10',
+    className: 'right-[5%] top-[21%] h-10 w-10 sm:right-[6%] sm:top-[19%] sm:h-18 sm:w-18',
+    svgSize: 'h-5.5 w-5.5 sm:h-10 sm:w-10',
     glitchDur: '1.8s',
     glitchDelay: '0.3s',
     svg: (
@@ -92,8 +92,8 @@ const HERO_TILES: IconTileSpec[] = [
   {
     id: 'h-neural',
     depth: 38,
-    className: 'right-[10%] bottom-[20%] h-20 w-20 sm:h-24 sm:w-24',
-    svgSize: 'h-11 w-11 sm:h-12 sm:w-12',
+    className: 'right-[6%] bottom-[21%] h-11 w-11 sm:right-[10%] sm:bottom-[20%] sm:h-24 sm:w-24',
+    svgSize: 'h-6 w-6 sm:h-12 sm:w-12',
     glitchDur: '2.2s',
     glitchDelay: '0.7s',
     svg: (
@@ -139,8 +139,8 @@ const REGISTER_TILES: IconTileSpec[] = [
   {
     id: 'r-clapper',
     depth: -34,
-    className: 'left-[4%] top-[14%] h-15 w-15 sm:h-17 sm:w-17',
-    svgSize: 'h-8 w-8 sm:h-9 sm:w-9',
+    className: 'left-[3%] top-[6%] h-9 w-9 sm:left-[4%] sm:top-[14%] sm:h-17 sm:w-17',
+    svgSize: 'h-5 w-5 sm:h-9 sm:w-9',
     glitchDur: '1.7s',
     glitchDelay: '0.2s',
     svg: (
@@ -156,8 +156,8 @@ const REGISTER_TILES: IconTileSpec[] = [
   {
     id: 'r-audio',
     depth: 36,
-    className: 'left-[8%] top-[56%] h-20 w-20 sm:h-23 sm:w-23',
-    svgSize: 'h-10 w-10 sm:h-12 sm:w-12',
+    className: 'left-[3%] bottom-[6%] h-10 w-10 sm:left-[8%] sm:top-[56%] sm:bottom-auto sm:h-23 sm:w-23',
+    svgSize: 'h-5.5 w-5.5 sm:h-12 sm:w-12',
     glitchDur: '2.0s',
     glitchDelay: '0.5s',
     svg: (
@@ -190,8 +190,8 @@ const REGISTER_TILES: IconTileSpec[] = [
   {
     id: 'r-chip',
     depth: 40,
-    className: 'right-[5%] top-[30%] h-20 w-20 sm:h-24 sm:w-24',
-    svgSize: 'h-11 w-11 sm:h-12 sm:w-12',
+    className: 'right-[3%] top-[6%] h-10 w-10 sm:right-[5%] sm:top-[30%] sm:h-24 sm:w-24',
+    svgSize: 'h-5.5 w-5.5 sm:h-12 sm:w-12',
     glitchDur: '1.85s',
     glitchDelay: '0.35s',
     svg: (
@@ -212,8 +212,8 @@ const REGISTER_TILES: IconTileSpec[] = [
   {
     id: 'r-aperture',
     depth: -32,
-    className: 'right-[12%] bottom-[13%] h-14 w-14 sm:h-16 sm:w-16',
-    svgSize: 'h-8 w-8 sm:h-9 sm:w-9',
+    className: 'right-[3%] bottom-[6%] h-9 w-9 sm:right-[12%] sm:bottom-[13%] sm:h-16 sm:w-16',
+    svgSize: 'h-5 w-5 sm:h-9 sm:w-9',
     glitchDur: '2.15s',
     glitchDelay: '0.75s',
     svg: (

@@ -15,7 +15,7 @@ const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? '*')
   .map((s) => s.trim())
   .filter(Boolean);
 
-const WORKSHOPS = new Set(['video-editing', 'ai-prompting']);
+const WORKSHOPS = new Set(['video-editing', 'ai-prompting', 'linux']);
 const DAYS = new Set(['22-dec', '23-dec']);
 const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
 

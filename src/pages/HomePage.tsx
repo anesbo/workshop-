@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { LocationSection } from '../components/LocationSection';
-import { VideoShowcaseSection } from '../components/VideoShowcaseSection';
 import { ReadyRegisterSection } from '../components/ReadyRegisterSection';
-import type { WorkshopId } from '../types/workshop';
 
-const SECTION_IDS = ['hero', 'location', 'workshops', 'register'] as const;
+const SECTION_IDS = ['hero', 'location', 'register'] as const;
 
 export function HomePage({ ready = true }: { ready?: boolean }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [preselectedWorkshop, setPreselectedWorkshop] = useState<WorkshopId | null>(null);
-  const [openFormSignal, setOpenFormSignal] = useState(0);
 
   const activeIdxRef = useRef(0);
   const isProgrammaticRef = useRef(false);
@@ -32,54 +28,50 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
     }
   }, []);
 
-  const goToSection = useCallback(
-    (targetIdx: number) => {
-      const clamped = Math.max(0, Math.min(SECTION_IDS.length - 1, targetIdx));
-      const targetEl = document.getElementById(SECTION_IDS[clamped]);
-      if (!targetEl) return;
+  const goToSection = useCallback((targetIdx: number) => {
+    const clamped = Math.max(0, Math.min(SECTION_IDS.length - 1, targetIdx));
+    const targetEl = document.getElementById(SECTION_IDS[clamped]);
+    if (!targetEl) return;
 
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
-      }
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
 
-      const prevIdx = activeIdxRef.current;
-      activeIdxRef.current = clamped;
-      setActiveIndex(clamped);
+    const prevIdx = activeIdxRef.current;
+    activeIdxRef.current = clamped;
+    setActiveIndex(clamped);
 
-      gsap.killTweensOf(scrollObjRef.current);
-      isProgrammaticRef.current = true;
+    gsap.killTweensOf(scrollObjRef.current);
+    isProgrammaticRef.current = true;
 
-      if (prevIdx !== clamped) {
-        gsap.fromTo(
-          targetEl,
-          { opacity: 0.55 },
-          { opacity: 1, duration: 0.34, ease: 'power2.out', clearProps: 'opacity' },
-        );
-      }
+    if (prevIdx !== clamped) {
+      gsap.fromTo(
+        targetEl,
+        { opacity: 0.55 },
+        { opacity: 1, duration: 0.34, ease: 'power2.out', clearProps: 'opacity' },
+      );
+    }
 
-      const targetTop = targetEl.offsetTop;
-      scrollObjRef.current.y = window.scrollY;
+    const targetTop = targetEl.offsetTop;
+    scrollObjRef.current.y = window.scrollY;
 
-      gsap.to(scrollObjRef.current, {
-        y: targetTop,
-        duration: 0.48,
-        ease: 'power3.out',
-        onUpdate: () => {
-          window.scrollTo(0, scrollObjRef.current.y);
-        },
-        onComplete: () => {
-          window.setTimeout(() => {
-            isProgrammaticRef.current = false;
-          }, 80);
-        },
-      });
-    },
-    [],
-  );
+    gsap.to(scrollObjRef.current, {
+      y: targetTop,
+      duration: 0.48,
+      ease: 'power3.out',
+      onUpdate: () => {
+        window.scrollTo(0, scrollObjRef.current.y);
+      },
+      onComplete: () => {
+        window.setTimeout(() => {
+          isProgrammaticRef.current = false;
+        }, 80);
+      },
+    });
+  }, []);
 
-  // Native smooth scrolling with NO gesture hijacking:
-  // Once scrolling stops for 1 second, smoothly auto-align to the closest section.
+  // Native smooth scrolling with 0.5s post-scroll closest-section auto-align
   useEffect(() => {
     const findClosestSectionIndex = (): number => {
       const currentY = window.scrollY;
@@ -109,7 +101,6 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
         const closestEl = document.getElementById(SECTION_IDS[closestIdx]);
         if (!closestEl) return;
 
-        // Only glide if not already aligned within 4px
         if (Math.abs(closestEl.offsetTop - window.scrollY) > 4) {
           goToSection(closestIdx);
         }
@@ -126,7 +117,6 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
       scheduleSnap();
     };
 
-    // Interruptible motion: if user touches or wheels during an auto-snap, yield immediately
     const onUserInterrupt = () => {
       cancelAutoSnap();
     };
@@ -154,12 +144,6 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
       window.removeEventListener('touchend', onTouchEnd);
     };
   }, [goToSection, cancelAutoSnap]);
-
-  const handleSelectWorkshopToRegister = (workshopId: WorkshopId) => {
-    setPreselectedWorkshop(workshopId);
-    setOpenFormSignal((n) => n + 1);
-    goToSection(3);
-  };
 
   return (
     <div className="min-h-screen w-full bg-[#050507] text-white">
@@ -191,45 +175,25 @@ export function HomePage({ ready = true }: { ready?: boolean }) {
         })}
       </aside>
 
-      {/* Bottom-Right Floating Controls: Scroll-Down (ONLY on Section 2) beside Back-to-Top (below Hero) */}
-      <div className="pointer-events-none fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
-        <button
-          type="button"
-          data-testid="location-scroll-down-btn"
-          aria-label="Scroll to Workshops"
-          onClick={() => goToSection(2)}
-          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:h-11 sm:w-11 ${
-            activeIndex === 1
-              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-              : 'pointer-events-none translate-y-4 scale-90 opacity-0'
-          }`}
-        >
-          <ArrowDown className="h-4 w-4 stroke-[2.2]" />
-        </button>
-
-        <button
-          type="button"
-          data-testid="back-to-top-btn"
-          aria-label="Back to Hero"
-          onClick={() => goToSection(0)}
-          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:h-11 sm:w-11 ${
-            activeIndex > 0
-              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-              : 'pointer-events-none translate-y-4 scale-90 opacity-0'
-          }`}
-        >
-          <ArrowUp className="h-4 w-4 stroke-[2.2]" />
-        </button>
-      </div>
+      {/* Bottom-Right Back-to-Top Arrow ONLY (scroll-down button removed) */}
+      <button
+        type="button"
+        data-testid="back-to-top-btn"
+        aria-label="Back to Hero"
+        onClick={() => goToSection(0)}
+        className={`fixed right-4 bottom-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#D46D77]/55 bg-black/80 text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-250 ease-out hover:border-[#D46D77] hover:bg-[#D46D77] hover:text-black active:scale-95 sm:right-6 sm:bottom-6 sm:h-11 sm:w-11 ${
+          activeIndex > 0
+            ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+            : 'pointer-events-none translate-y-4 scale-90 opacity-0'
+        }`}
+      >
+        <ArrowUp className="h-4 w-4 stroke-[2.2]" />
+      </button>
 
       <main>
         <HeroSection onNavigateSection={goToSection} ready={ready} />
         <LocationSection />
-        <VideoShowcaseSection onSelectWorkshopToRegister={handleSelectWorkshopToRegister} />
-        <ReadyRegisterSection
-          preselectedWorkshop={preselectedWorkshop}
-          forceOpenFormSignal={openFormSignal}
-        />
+        <ReadyRegisterSection />
       </main>
     </div>
   );

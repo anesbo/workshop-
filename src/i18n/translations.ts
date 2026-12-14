@@ -11,25 +11,23 @@ export const translations = {
     nav: {
       hero: 'Home',
       location: 'Location',
-      workshops: 'Workshops',
       register: 'Register',
       langSwitch: 'العربية',
     },
     hero: {
       scrollHint: 'Scroll to explore',
       ctaPrimary: 'Reserve your seat',
-      ctaSecondary: 'Explore tracks',
+      ctaSecondary: 'Event location',
       topLeftPhrases: [
         'Two days of craft can reshape an entire year.',
-        'Turn raw ideas into frames people remember.',
+        'Video editing, AI prompting & Linux in one hub.',
         'Hands-on sessions led by makers, not slides.',
       ],
       bottomRightPhrases: [
         '22 & 23 Dec at Scientific Leisure Center, Jijel.',
-        'Video editing precision meets AI creative direction.',
+        'Build practical skills across creative & system tracks.',
         'Bring your laptop. Leave with real skills.',
       ],
-      hintClick: 'Move & click anywhere',
     },
     location: {
       eyebrow: 'EVENT LOCATION',
@@ -168,25 +166,23 @@ export const translations = {
     nav: {
       hero: 'الرئيسية',
       location: 'الموقع',
-      workshops: 'الورشات',
       register: 'التسجيل',
       langSwitch: 'English',
     },
     hero: {
       scrollHint: 'مرّر للاستكشاف',
       ctaPrimary: 'احجز مقعدك الآن',
-      ctaSecondary: 'تعرّف على المسارات',
+      ctaSecondary: 'موقع الحدث',
       topLeftPhrases: [
         'يومان من الإتقان قد يغيّران مسار عامك بالكامل.',
-        'حوّل أفكارك الخام إلى مشاهد بصرية لا تُنسى.',
+        'المونتاج، الذكاء الاصطناعي ولينكس في مكان واحد.',
         'ورشات تطبيقية عملية بقيادة مبدعين حقيقيين.',
       ],
       bottomRightPhrases: [
         '22 و 23 ديسمبر في مركز الترفيه العلمي جيجل.',
-        'دقة المونتاج تلتقي بإبداع هندسة الذكاء الاصطناعي.',
+        'اكتسب مهارات عملية حقيقية في مسارك المختار.',
         'أحضر حاسوبك، وغادر بمهارة عملية حقيقية.',
       ],
-      hintClick: 'حرّك المؤشر وانقر في أي مكان',
     },
     location: {
       eyebrow: 'موقع الحدث',

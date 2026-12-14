@@ -189,7 +189,7 @@ export function HeroSection({ onNavigateSection, ready = true }: HeroSectionProp
         >
           <button
             type="button"
-            onClick={() => onNavigateSection(3)}
+            onClick={() => onNavigateSection(2)}
             data-testid="hero-cta-register"
             className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-lg bg-[#D46D77] px-6 py-3 text-sm font-semibold text-black shadow-[0_12px_30px_rgba(212,109,119,0.28)] transition-transform duration-150 hover:bg-[#EB8490] active:scale-[0.98]"
           >
@@ -199,7 +199,7 @@ export function HeroSection({ onNavigateSection, ready = true }: HeroSectionProp
 
           <button
             type="button"
-            onClick={() => onNavigateSection(2)}
+            onClick={() => onNavigateSection(1)}
             className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-white/25 bg-black/60 px-5 py-3 text-sm font-medium text-white backdrop-blur-xs transition-colors duration-150 hover:border-[#D46D77] hover:bg-white/10"
           >
             {t.hero.ctaSecondary}
@@ -224,7 +224,7 @@ export function HeroSection({ onNavigateSection, ready = true }: HeroSectionProp
           className="ms-auto max-w-xs border-e-2 border-white/40 pe-3.5 text-end sm:max-w-sm"
         >
           <p className="font-mono-tabular text-[11px] tracking-[0.18em] text-[#D46D77] uppercase">
-            01 / 04 · ESPERANZA
+            01 / 03 · ESPERANZA
           </p>
           <p
             ref={bottomPhraseRef}

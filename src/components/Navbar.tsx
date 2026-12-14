@@ -13,8 +13,7 @@ export function Navbar({ activeSection, onNavigateSection }: NavbarProps) {
   const navItems = [
     { id: 'hero', index: 0, label: t.nav.hero },
     { id: 'location', index: 1, label: t.nav.location },
-    { id: 'workshops', index: 2, label: t.nav.workshops },
-    { id: 'register', index: 3, label: t.nav.register },
+    { id: 'register', index: 2, label: t.nav.register },
   ];
 
   return (

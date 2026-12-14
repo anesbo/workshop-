@@ -34,7 +34,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   : null;
 
 // --- Local Sandbox Storage (Active ONLY until Supabase .env is configured) ---
-const SANDBOX_STORAGE_KEY = 'esperanza_sandbox_registrations_v2';
+const SANDBOX_STORAGE_KEY = 'esperanza_sandbox_registrations_v3';
 const SANDBOX_SESSION_KEY = 'esperanza_sandbox_admin_jws';
 
 const SEED_REGISTRATIONS: RegistrationRecord[] = [
@@ -73,10 +73,10 @@ const SEED_REGISTRATIONS: RegistrationRecord[] = [
     registration_code: 'ESP-38D2B5A1',
     first_name: 'Mehdi',
     last_name: 'Boudiaf',
-    specialty: 'Architecture & Media',
+    specialty: 'Systems & Networks',
     email: 'mehdi.boudiaf@example.dz',
-    workshop_id: 'ai-prompting',
-    attendance_day: '23-dec',
+    workshop_id: 'linux',
+    attendance_day: '22-dec',
     wants_lunch: false,
     lunch_fee_da: 0,
     payment_status: 'waived',

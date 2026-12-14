@@ -28,7 +28,7 @@ create table if not exists public.registrations (
     and email ~* '^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$'
   ),
   workshop_id text not null check (
-    workshop_id in ('video-editing', 'ai-prompting')
+    workshop_id in ('video-editing', 'ai-prompting', 'linux')
   ),
   attendance_day text not null check (
     attendance_day in ('22-dec', '23-dec')

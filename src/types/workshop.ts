@@ -1,6 +1,6 @@
 export type Language = 'en' | 'ar';
 
-export type WorkshopId = 'video-editing' | 'ai-prompting';
+export type WorkshopId = 'video-editing' | 'ai-prompting' | 'linux';
 
 export type AttendanceDayId = '22-dec' | '23-dec';
 
@@ -41,10 +41,6 @@ export interface WorkshopInfo {
   level: { en: string; ar: string };
   title: { en: string; ar: string };
   shortTitle: { en: string; ar: string };
-  tagline: { en: string; ar: string };
-  description: { en: string; ar: string };
-  outcomes: { en: string[]; ar: string[] };
-  tools: string[];
 }
 
 export const LUNCH_PRICE_DA = 200;
@@ -82,7 +78,7 @@ export const WORKSHOPS: WorkshopInfo[] = [
     id: 'video-editing',
     defaultDay: '22-dec',
     seats: 35,
-    level: { en: 'Hands-on Studio', ar: 'تطبيقي مباشر' },
+    level: { en: 'Post-Production', ar: 'المونتاج' },
     title: {
       en: 'Video Editing & Post-Production',
       ar: 'المونتاج وتحرير الفيديو السينمائي',
@@ -91,65 +87,33 @@ export const WORKSHOPS: WorkshopInfo[] = [
       en: 'Video Editing',
       ar: 'المونتاج والفيديو',
     },
-    tagline: {
-      en: 'Precision cuts, color grading, pacing & sound design.',
-      ar: 'إيقاع بصري، تصحيح ألوان، ومؤثرات صوتية احترافية.',
-    },
-    description: {
-      en: 'Master the complete modern post-production pipeline from raw footage ingestion to cinematic exports. Learn rhythmic cutting, multi-track timeline workflows, Lumetri color grading, keyframe motion transitions, and crisp audio mixing across two intensive days.',
-      ar: 'أتقن مسار ما بعد الإنتاج الكامل من تنظيم اللقطات الخام حتى التصدير السينمائي. تعلّم القطع الإيقاعي، إدارة المسارات المتعددة، تصحيح الألوان الاحترافي، حركات الإطارات المفتاحية، ومزج الصوت بدقة خلال يومين تطبيقيين.',
-    },
-    outcomes: {
-      en: [
-        'Multi-track timeline architecture & fast keyboard editing',
-        'Color correction scopes, LUT grading & visual continuity',
-        'Keyframe speed ramping, masking & sound design layering',
-        'Exporting crisp 4K & vertical reels with optimal bitrates',
-      ],
-      ar: [
-        'هيكلة المسارات المتعددة والمونتاج السريع بالاختصارات',
-        'تصحيح الألوان باستخدام المؤشرات وتطبيق الـ LUTs',
-        'تغيير السرعة السلس، الأقنعة، وهندسة المؤثرات الصوتية',
-        'تصدير مقاطع عالية الجودة للمنصات والسينما بأفضل إعدادات',
-      ],
-    },
-    tools: ['Premiere Pro', 'DaVinci Resolve', 'After Effects'],
   },
   {
     id: 'ai-prompting',
     defaultDay: '23-dec',
     seats: 35,
-    level: { en: 'Applied AI Lab', ar: 'مختبر الذكاء الاصطناعي' },
+    level: { en: 'Applied AI', ar: 'الذكاء الاصطناعي' },
     title: {
       en: 'AI Prompting & Creative Systems',
-      ar: 'هندسة الأوامر والذكاء الاصطناعي الإبداعي',
+      ar: 'هندسة الأوامر والذكاء الاصطناعي',
     },
     shortTitle: {
       en: 'AI Prompting',
-      ar: 'هندسة أوامر الذكاء الاصطناعي',
+      ar: 'هندسة الذكاء الاصطناعي',
     },
-    tagline: {
-      en: 'Structured prompting, generative media & repeatable workflows.',
-      ar: 'صياغة أوامر دقيقة، توليد بصري، وأتمتة ذكية للعمل الإبداعي.',
+  },
+  {
+    id: 'linux',
+    defaultDay: '22-dec',
+    seats: 35,
+    level: { en: 'Systems & CLI', ar: 'الأنظمة والطرفية' },
+    title: {
+      en: 'Linux Administration & Shell',
+      ar: 'نظام لينكس وسطر الأوامر',
     },
-    description: {
-      en: 'Move far beyond casual chat prompts. Build deterministic prompt frameworks, chain multi-step reasoning, direct generative imagery and video storyboards with visual consistency, and automate real creative production workflows.',
-      ar: 'تجاوز الأوامر العشوائية إلى هندسة احترافية متكاملة. ابنِ قوالب أوامر دقيقة، وجّه النماذج لتوليد صور ومشاهد متناسقة، واصنع سلاسل عمل ذكية تختصر ساعات من البحث والتصميم.',
+    shortTitle: {
+      en: 'Linux',
+      ar: 'لينكس',
     },
-    outcomes: {
-      en: [
-        'Role, constraint, context & structured output prompt patterns',
-        'Visual consistency & art-direction prompting for creative media',
-        'Multi-step prompt chaining for scripts, research & code',
-        'Evaluating, refining & debugging hallucination-free outputs',
-      ],
-      ar: [
-        'تصميم قوالب أوامر محكمة بالأدوار والقيود والمخرجات المنظمة',
-        'الحفاظ على الهوية البصرية وتوجيه الإضاءة في التوليد الفني',
-        'ربط الأوامر المتسلسلة لكتابة السيناريوهات والبحث والبرمجة',
-        'تقييم النتائج وتقليل الأخطاء للوصول لمخرجات عالية الدقة',
-      ],
-    },
-    tools: ['Gemini', 'Midjourney / Flux', 'Prompt Workflows'],
   },
 ];

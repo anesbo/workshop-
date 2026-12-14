@@ -448,10 +448,14 @@ export function LocationSection() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = false;
+    const isMobileViewport = () =>
+      window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
-    renderer.domElement.style.touchAction = 'none';
+    // Allow native vertical scroll on mobile (no drag-rotation lock); desktop keeps drag control
+    renderer.domElement.style.touchAction = isMobileViewport() ? 'pan-y' : 'none';
     container.appendChild(renderer.domElement);
 
     const getGlobeCamZ = (aspect: number) =>
@@ -692,6 +696,8 @@ export function LocationSection() {
     const domEl = renderer.domElement;
 
     const onPointerDown = (e: PointerEvent) => {
+      // On mobile/touch, do NOT move/rotate the 3D world or model — let the automated loop play & allow smooth scrolling
+      if (isMobileViewport() || e.pointerType === 'touch') return;
       isDragging = true;
       dragDistance = 0;
       lastX = e.clientX;
@@ -704,22 +710,21 @@ export function LocationSection() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging) return;
+      if (!isDragging || isMobileViewport() || e.pointerType === 'touch') return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       dragDistance += Math.hypot(dx, dy);
       lastX = e.clientX;
       lastY = e.clientY;
 
-      const sens = e.pointerType === 'touch' ? 0.0095 : 0.0065;
       if (currentMode === 'globe') {
-        globeGroup.rotation.y += dx * sens;
-        globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + dy * (sens * 0.8), -1.0, 1.0);
+        globeGroup.rotation.y += dx * 0.0065;
+        globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + dy * 0.005, -1.0, 1.0);
       } else {
-        areaGroup.rotation.y += dx * sens;
+        areaGroup.rotation.y += dx * 0.0065;
       }
-      velX = dx * (sens * 0.55);
-      velY = dy * (sens * 0.42);
+      velX = dx * 0.004;
+      velY = dy * 0.003;
     };
 
     const onPointerUp = (e: PointerEvent) => {
@@ -758,6 +763,7 @@ export function LocationSection() {
       camera.aspect = nextAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      renderer.domElement.style.touchAction = isMobileViewport() ? 'pan-y' : 'none';
       if (currentMode === 'globe') {
         camera.position.z = getGlobeCamZ(nextAspect);
       } else {
@@ -790,7 +796,18 @@ export function LocationSection() {
 
       const elapsed = clock.getElapsedTime();
 
-      if (!isDragging) {
+      const mobile = isMobileViewport();
+
+      if (mobile) {
+        // Mobile: smooth continuous automated showcase loop (no touch drag lock)
+        if (currentMode === 'globe') {
+          globeGroup.rotation.y = targetInitialY + Math.sin(elapsed * 0.48) * 0.46;
+          globeGroup.rotation.x = 0.34 + Math.cos(elapsed * 0.36) * 0.1;
+        } else {
+          areaGroup.rotation.y = 0.52 + elapsed * 0.32;
+          areaGroup.position.y = Math.sin(elapsed * 1.1) * 0.04;
+        }
+      } else if (!isDragging) {
         if (currentMode === 'globe') {
           globeGroup.rotation.y += 0.0022 + velX;
           globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + velY, -1.0, 1.0);
@@ -884,9 +901,7 @@ export function LocationSection() {
       {webglReady ? (
         <div
           ref={mountRef}
-          data-globe-interactive="true"
-          style={{ touchAction: 'none' }}
-          className="absolute inset-0 z-10 h-full w-full cursor-grab select-none active:cursor-grabbing"
+          className="absolute inset-0 z-10 h-full w-full select-none md:cursor-grab md:active:cursor-grabbing"
           aria-label="Interactive monochrome 3D globe and architectural model of Scientific Leisure Center Jijel"
         >
           {/* 3D-tracked Jijel Pin on Globe (positioned via direct ref transform -> 0 React re-renders) */}
@@ -953,7 +968,7 @@ export function LocationSection() {
       >
         <div className="max-w-xl">
           <p className="font-mono-tabular text-xs font-semibold tracking-[0.22em] text-[#D46D77] uppercase">
-            02 / 04 · {t.location.eyebrow}
+            02 / 03 · {t.location.eyebrow}
           </p>
           <h2 className="font-display mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-5xl">
             {t.location.title}
@@ -993,7 +1008,9 @@ export function LocationSection() {
           <span className="hidden font-mono-tabular text-xs text-zinc-400 sm:inline">
             {VENUE_INFO.coordsLabel}
           </span>
-          <span className="font-mono-tabular text-xs text-zinc-400">{t.location.dragHint}</span>
+          <span className="hidden font-mono-tabular text-xs text-zinc-400 md:inline">
+            {t.location.dragHint}
+          </span>
         </div>
       </div>
 
