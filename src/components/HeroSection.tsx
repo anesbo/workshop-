@@ -20,35 +20,99 @@ export function HeroSection({ onNavigateSection, ready = true }: HeroSectionProp
 
   const [phraseIdx, setPhraseIdx] = useState(0);
 
-  // GSAP entrance choreography — plays cleanly the moment Preloader finishes
+  // Repeatable GSAP entrance choreography — plays after Preloader AND every time Hero re-enters view
   useEffect(() => {
     if (!ready) return;
     const section = sectionRef.current;
     if (!section) return;
 
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    let isVisible = false;
+    let activeTl: gsap.core.Timeline | null = null;
 
-      tl.fromTo(
-        '[data-hero-word]',
-        { y: 48, opacity: 0, letterSpacing: '0.26em' },
-        { y: 0, opacity: 1, letterSpacing: '0.06em', duration: 0.85, stagger: 0.1 },
-      )
+    const words = () => Array.from(section.querySelectorAll<HTMLElement>('[data-hero-word]'));
+    const metas = () => Array.from(section.querySelectorAll<HTMLElement>('[data-hero-meta]'));
+
+    const playHeroFade = (fromTop: boolean) => {
+      activeTl?.kill();
+      const wordNodes = words();
+      const metaNodes = metas();
+      const logo = logoWrapRef.current;
+      const wordY = fromTop ? -36 : 44;
+      const metaY = fromTop ? -18 : 18;
+
+      activeTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      activeTl
         .fromTo(
-          logoWrapRef.current,
-          { scale: 0.68, opacity: 0, y: 20 },
-          { scale: 1, opacity: 1, y: 0, duration: 0.72, ease: 'back.out(1.45)' },
-          '-=0.52',
+          wordNodes,
+          { y: wordY, opacity: 0, letterSpacing: '0.22em' },
+          {
+            y: 0,
+            opacity: 1,
+            letterSpacing: '0.06em',
+            duration: 0.68,
+            stagger: 0.08,
+            clearProps: 'transform,letterSpacing',
+          },
         )
         .fromTo(
-          '[data-hero-meta]',
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.45, stagger: 0.08 },
-          '-=0.35',
+          logo,
+          { scale: 0.78, opacity: 0, y: fromTop ? -14 : 18 },
+          {
+            scale: 1,
+            opacity: 1,
+            y: 0,
+            duration: 0.58,
+            ease: 'back.out(1.35)',
+            clearProps: 'transform',
+          },
+          '-=0.44',
+        )
+        .fromTo(
+          metaNodes,
+          { y: metaY, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.44,
+            stagger: 0.06,
+            clearProps: 'transform',
+          },
+          '-=0.34',
         );
-    }, section);
+    };
 
-    return () => ctx.revert();
+    const resetHeroHidden = () => {
+      activeTl?.kill();
+      gsap.set([...words(), ...metas(), logoWrapRef.current].filter(Boolean), { opacity: 0 });
+    };
+
+    let hasPlayedOnce = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.16) {
+          if (!isVisible) {
+            isVisible = true;
+            playHeroFade(hasPlayedOnce);
+            hasPlayedOnce = true;
+          }
+        } else if (!entry.isIntersecting || entry.intersectionRatio <= 0.04) {
+          if (isVisible) {
+            isVisible = false;
+            resetHeroHidden();
+          }
+        }
+      },
+      { threshold: [0, 0.04, 0.16, 0.35] },
+    );
+
+    observer.observe(section);
+
+    return () => {
+      observer.disconnect();
+      activeTl?.kill();
+    };
   }, [ready]);
 
   // 3D perspective tilt on logo & counter-parallax on club name behind it

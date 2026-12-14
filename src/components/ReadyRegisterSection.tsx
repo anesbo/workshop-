@@ -29,6 +29,7 @@ import {
 } from '../types/workshop';
 import { EsperanzaCanvasBg } from './EsperanzaCanvasBg';
 import { FloatingGlassIcons } from './FloatingGlassIcons';
+import { useScrollTextFade } from '../hooks/useScrollTextFade';
 
 type FieldName = 'first_name' | 'last_name' | 'specialty' | 'email' | 'attendance_day';
 
@@ -57,9 +58,14 @@ export function ReadyRegisterSection() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<RegistrationRecord | null>(null);
 
+  const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const formCardRef = useRef<HTMLDivElement | null>(null);
   const errorAlertRef = useRef<HTMLDivElement | null>(null);
+
+  useScrollTextFade(sectionRef, {
+    selector: isFormOpen ? '[data-form-fade]' : '[data-ready-fade]',
+  });
 
   const slideToForm = () => {
     setIsFormOpen(true);
@@ -75,6 +81,22 @@ export function ReadyRegisterSection() {
         { opacity: 0.35, scale: 0.97 },
         { opacity: 1, scale: 1, duration: 0.44, delay: 0.1, ease: 'power3.out' },
       );
+      const formNodes = formCardRef.current.querySelectorAll<HTMLElement>('[data-form-fade]');
+      if (formNodes.length > 0) {
+        gsap.fromTo(
+          formNodes,
+          { opacity: 0, y: 14 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.38,
+            delay: 0.14,
+            stagger: 0.04,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          },
+        );
+      }
     }
   };
 
@@ -86,6 +108,24 @@ export function ReadyRegisterSection() {
       duration: 0.46,
       ease: 'back.out(1.06)',
     });
+    if (sectionRef.current) {
+      const readyNodes = sectionRef.current.querySelectorAll<HTMLElement>('[data-ready-fade]');
+      if (readyNodes.length > 0) {
+        gsap.fromTo(
+          readyNodes,
+          { opacity: 0, y: 14 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.4,
+            delay: 0.1,
+            stagger: 0.045,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          },
+        );
+      }
+    }
   };
 
   const getFieldError = (field: FieldName): string | null => {
@@ -216,6 +256,7 @@ export function ReadyRegisterSection() {
   return (
     <section
       id="register"
+      ref={sectionRef}
       className="snap-section relative h-svh min-h-[640px] w-full overflow-hidden bg-[#050507] text-white"
     >
       {/* Interactive Black + Pink/White triangulated canvas background */}
@@ -239,6 +280,7 @@ export function ReadyRegisterSection() {
             className="flex h-full w-1/2 shrink-0 flex-col items-center justify-center px-5 py-8 text-center"
           >
             <img
+              data-ready-fade
               src="/assets/logo-emblem.png"
               alt={t.brand.fullName}
               width={260}
@@ -246,20 +288,30 @@ export function ReadyRegisterSection() {
               className="w-44 object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.9)] sm:w-60"
             />
 
-            <p className="font-mono-tabular mt-6 text-xs font-semibold tracking-[0.24em] text-[#D46D77] uppercase">
+            <p
+              data-ready-fade
+              className="font-mono-tabular mt-6 text-xs font-semibold tracking-[0.24em] text-[#D46D77] uppercase"
+            >
               03 / 03 · {t.ready.eyebrow}
             </p>
 
-            <h2 className="font-display mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h2
+              data-ready-fade
+              className="font-display mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl"
+            >
               {t.ready.headline}
             </h2>
 
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-200 sm:text-base">
+            <p
+              data-ready-fade
+              className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-200 sm:text-base"
+            >
               {t.ready.subline}
             </p>
 
             <button
               type="button"
+              data-ready-fade
               data-testid="ready-start-btn"
               onClick={slideToForm}
               className="group mt-8 inline-flex min-h-[54px] items-center gap-3 rounded-xl bg-[#D46D77] px-8 py-3.5 text-base font-semibold text-black shadow-[0_14px_38px_rgba(212,109,119,0.3)] transition-transform duration-150 hover:bg-[#EB8490] active:scale-[0.98]"
@@ -354,7 +406,10 @@ export function ReadyRegisterSection() {
                   className="flex h-full flex-col justify-between gap-2.5 sm:gap-3.5"
                 >
                   {/* Sharp Header */}
-                  <div className="flex items-start justify-between gap-2 border-b border-white/12 pb-2.5 sm:pb-3.5">
+                  <div
+                    data-form-fade
+                    className="flex items-start justify-between gap-2 border-b border-white/12 pb-2.5 sm:pb-3.5"
+                  >
                     <div className="min-w-0">
                       <button
                         type="button"
@@ -394,7 +449,10 @@ export function ReadyRegisterSection() {
                   />
 
                   {/* Personal Information Grid — Crisp sharp labels & comfortable h-11 inputs */}
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
+                  <div
+                    data-form-fade
+                    className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:gap-x-4 sm:gap-y-3"
+                  >
                     <div>
                       <label htmlFor="firstName" className="block text-xs font-semibold text-white">
                         {t.form.firstName} *
@@ -512,7 +570,7 @@ export function ReadyRegisterSection() {
                   </div>
 
                   {/* 3 Workshops Selection: Video Editing, AI Prompting, Linux — Choose ONLY ONE */}
-                  <fieldset>
+                  <fieldset data-form-fade>
                     <legend className="text-xs font-semibold text-white">
                       {t.form.workshopLabel} *
                     </legend>
@@ -556,7 +614,7 @@ export function ReadyRegisterSection() {
                   </fieldset>
 
                   {/* 2-Day Workshop Dates: user can toggle 22 Dec, 23 Dec, or BOTH */}
-                  <fieldset>
+                  <fieldset data-form-fade>
                     <legend className="text-xs font-semibold text-white">
                       {t.form.dateLabel} *
                     </legend>
@@ -599,6 +657,7 @@ export function ReadyRegisterSection() {
                   {/* Calm, Sharp, Eye-Pleasing Lunch Reservation Card */}
                   <label
                     htmlFor="wantsLunch"
+                    data-form-fade
                     className={`group flex cursor-pointer items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-300 ease-out sm:p-4 ${
                       wantsLunch
                         ? 'border-[#D46D77]/45 bg-[#D46D77]/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
@@ -691,7 +750,10 @@ export function ReadyRegisterSection() {
                   )}
 
                   {/* Summary & Submit Bar */}
-                  <div className="flex flex-row items-center justify-between gap-3 border-t border-white/12 pt-3">
+                  <div
+                    data-form-fade
+                    className="flex flex-row items-center justify-between gap-3 border-t border-white/12 pt-3"
+                  >
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-zinc-300">{t.form.dueOnArrival}</p>
                       <p

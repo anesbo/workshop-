@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { Compass, ExternalLink, MapPin, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { VENUE_INFO } from '../types/workshop';
+import { useScrollTextFade } from '../hooks/useScrollTextFade';
 
 type ViewMode = 'globe' | 'area';
 
@@ -416,6 +417,12 @@ export function LocationSection() {
 
   const [viewMode, setViewMode] = useState<ViewMode>('globe');
   const [webglReady, setWebglReady] = useState(true);
+  const viewModeRef = useRef<ViewMode>('globe');
+  viewModeRef.current = viewMode;
+
+  useScrollTextFade(sectionRef, {
+    shouldAnimate: () => viewModeRef.current === 'globe',
+  });
 
   const controllerRef = useRef<{
     zoomToArea: () => void;
@@ -967,18 +974,24 @@ export function LocationSection() {
         }`}
       >
         <div className="max-w-xl">
-          <p className="font-mono-tabular text-xs font-semibold tracking-[0.22em] text-[#D46D77] uppercase">
+          <p
+            data-fade-text
+            className="font-mono-tabular text-xs font-semibold tracking-[0.22em] text-[#D46D77] uppercase"
+          >
             02 / 03 · {t.location.eyebrow}
           </p>
-          <h2 className="font-display mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+          <h2
+            data-fade-text
+            className="font-display mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
             {t.location.title}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-400 sm:text-base">
+          <p data-fade-text className="mt-2 text-sm leading-relaxed text-zinc-400 sm:text-base">
             {t.location.subtitle}
           </p>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2.5">
+        <div data-fade-text className="pointer-events-auto flex items-center gap-2.5">
           <button
             type="button"
             data-testid="location-zoom-btn"
@@ -996,7 +1009,7 @@ export function LocationSection() {
         ref={footerOverlayRef}
         className="pointer-events-none relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-white/10 px-5 py-4 sm:px-8"
       >
-        <div className="flex items-center gap-3">
+        <div data-fade-text className="flex items-center gap-3">
           <MapPin className="h-4 w-4 text-[#D46D77] stroke-[1.8]" />
           <div>
             <p className="text-sm font-semibold text-white">{t.location.venueName}</p>
@@ -1004,7 +1017,7 @@ export function LocationSection() {
           </div>
         </div>
 
-        <div className="flex items-center gap-6">
+        <div data-fade-text className="flex items-center gap-6">
           <span className="hidden font-mono-tabular text-xs text-zinc-400 sm:inline">
             {VENUE_INFO.coordsLabel}
           </span>
