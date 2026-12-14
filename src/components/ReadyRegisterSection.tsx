@@ -321,16 +321,16 @@ export function ReadyRegisterSection() {
             </button>
           </div>
 
-          {/* PANE 2: REGISTRATION FORM — Full, sharp, readable one-screen card on mobile & desktop */}
+          {/* PANE 2: REGISTRATION FORM — Full, sharp, perfectly aligned one-screen card on mobile & desktop */}
           <div
             dir={isRtl ? 'rtl' : 'ltr'}
             aria-hidden={!isFormOpen}
-            className="flex h-full w-1/2 shrink-0 items-start justify-center overflow-hidden px-3 pt-3 pb-14 sm:items-center sm:px-8 sm:py-5"
+            className="flex h-full w-1/2 shrink-0 items-center justify-center overflow-hidden px-3 pt-2.5 pb-16 sm:px-8 sm:py-5"
           >
             <div
               ref={formCardRef}
               data-testid="registration-form-panel"
-              className="mx-auto flex h-full max-h-[820px] w-full max-w-2xl flex-col justify-between rounded-2xl border border-[#D46D77]/40 bg-[#0A0A0E]/94 p-3.5 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:h-auto sm:max-h-none sm:p-7"
+              className="mx-auto flex max-h-full w-full max-w-2xl flex-col overflow-y-auto rounded-2xl border border-[#D46D77]/40 bg-[#0A0A0E]/94 p-2.5 shadow-[0_28px_72px_rgba(0,0,0,0.92)] backdrop-blur-md sm:max-h-none sm:overflow-visible sm:p-6"
             >
               {confirmed ? (
                 <div data-testid="registration-success" className="my-auto py-4 text-center">
@@ -403,37 +403,37 @@ export function ReadyRegisterSection() {
                 <form
                   onSubmit={handleSubmit}
                   noValidate
-                  className="flex h-full flex-col justify-between gap-2.5 sm:gap-3.5"
+                  className="flex flex-col gap-1.5 sm:gap-3"
                 >
                   {/* Sharp Header */}
                   <div
                     data-form-fade
-                    className="flex items-start justify-between gap-2 border-b border-white/12 pb-2.5 sm:pb-3.5"
+                    className="border-b border-white/12 pb-2 sm:pb-3"
                   >
-                    <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         data-testid="form-back-btn"
                         onClick={slideBackToReady}
-                        className="relative z-20 mb-1 inline-flex min-h-[32px] items-center gap-1.5 pe-3 text-xs font-semibold text-zinc-300 transition-colors hover:text-white"
+                        className="relative z-20 inline-flex min-h-[28px] items-center gap-1.5 pe-3 text-xs font-semibold text-zinc-300 transition-colors hover:text-white"
                       >
                         <BackArrow className="h-4 w-4" />
                         <span>{t.ready.backToPrompt}</span>
                       </button>
-                      <h3 className="font-display text-xl leading-tight font-bold text-white sm:text-2xl">
-                        {t.form.title}
-                      </h3>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#D46D77]" />
-                        <span>{t.form.subtitle}</span>
-                      </p>
+                      <img
+                        src="/assets/logo-emblem.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="h-6 w-auto shrink-0 object-contain sm:h-8"
+                      />
                     </div>
-                    <img
-                      src="/assets/logo-emblem.png"
-                      alt=""
-                      aria-hidden="true"
-                      className="mt-1 h-7 w-auto shrink-0 object-contain sm:h-9"
-                    />
+                    <h3 className="font-display mt-0.5 text-lg leading-tight font-bold text-white sm:text-2xl">
+                      {t.form.title}
+                    </h3>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-300 sm:text-xs">
+                      <Calendar className="h-3 w-3 shrink-0 text-[#D46D77] sm:h-3.5 sm:w-3.5" />
+                      <span className="truncate">{t.form.subtitle}</span>
+                    </p>
                   </div>
 
                   {/* Honeypot anti-bot field */}
@@ -448,13 +448,13 @@ export function ReadyRegisterSection() {
                     aria-hidden="true"
                   />
 
-                  {/* Personal Information Grid — Crisp sharp labels & comfortable h-11 inputs */}
+                  {/* Personal Information Grid — First & Last side-by-side, Specialty & Email full form width */}
                   <div
                     data-form-fade
-                    className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:gap-x-4 sm:gap-y-3"
+                    className="grid grid-cols-2 gap-x-2.5 gap-y-1.5 sm:gap-x-4 sm:gap-y-2.5"
                   >
                     <div>
-                      <label htmlFor="firstName" className="block text-xs font-semibold text-white">
+                      <label htmlFor="firstName" className="block text-[11px] font-semibold text-white sm:text-xs">
                         {t.form.firstName} *
                       </label>
                       <input
@@ -469,7 +469,7 @@ export function ReadyRegisterSection() {
                         placeholder={t.form.firstNamePlaceholder}
                         aria-invalid={Boolean(getFieldError('first_name'))}
                         aria-describedby="err-firstName"
-                        className={`mt-1 h-11 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none ${
+                        className={`mt-0.5 h-9 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none sm:mt-1 sm:h-10.5 ${
                           getFieldError('first_name')
                             ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                             : 'border-white/20 focus:border-[#D46D77]'
@@ -483,7 +483,7 @@ export function ReadyRegisterSection() {
                     </div>
 
                     <div>
-                      <label htmlFor="lastName" className="block text-xs font-semibold text-white">
+                      <label htmlFor="lastName" className="block text-[11px] font-semibold text-white sm:text-xs">
                         {t.form.lastName} *
                       </label>
                       <input
@@ -498,7 +498,7 @@ export function ReadyRegisterSection() {
                         placeholder={t.form.lastNamePlaceholder}
                         aria-invalid={Boolean(getFieldError('last_name'))}
                         aria-describedby="err-lastName"
-                        className={`mt-1 h-11 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none ${
+                        className={`mt-0.5 h-9 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none sm:mt-1 sm:h-10.5 ${
                           getFieldError('last_name')
                             ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                             : 'border-white/20 focus:border-[#D46D77]'
@@ -511,8 +511,8 @@ export function ReadyRegisterSection() {
                       )}
                     </div>
 
-                    <div>
-                      <label htmlFor="specialty" className="block truncate text-xs font-semibold text-white">
+                    <div className="col-span-2">
+                      <label htmlFor="specialty" className="block text-[11px] font-semibold text-white sm:text-xs">
                         {t.form.specialty} *
                       </label>
                       <input
@@ -526,7 +526,7 @@ export function ReadyRegisterSection() {
                         placeholder={t.form.specialtyPlaceholder}
                         aria-invalid={Boolean(getFieldError('specialty'))}
                         aria-describedby="err-specialty"
-                        className={`mt-1 h-11 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none ${
+                        className={`mt-0.5 h-9 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none sm:mt-1 sm:h-10.5 ${
                           getFieldError('specialty')
                             ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                             : 'border-white/20 focus:border-[#D46D77]'
@@ -539,8 +539,8 @@ export function ReadyRegisterSection() {
                       )}
                     </div>
 
-                    <div>
-                      <label htmlFor="email" className="block text-xs font-semibold text-white">
+                    <div className="col-span-2">
+                      <label htmlFor="email" className="block text-[11px] font-semibold text-white sm:text-xs">
                         {t.form.email} *
                       </label>
                       <input
@@ -555,7 +555,7 @@ export function ReadyRegisterSection() {
                         placeholder={t.form.emailPlaceholder}
                         aria-invalid={Boolean(getFieldError('email'))}
                         aria-describedby="err-email"
-                        className={`mt-1 h-11 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none ${
+                        className={`mt-0.5 h-9 w-full rounded-lg border bg-[#14141C] px-3 text-sm font-medium text-white placeholder:text-zinc-500 focus:outline-none sm:mt-1 sm:h-10.5 ${
                           getFieldError('email')
                             ? 'border-[#F0717E] bg-[#1E0D11] focus:border-[#F0717E]'
                             : 'border-white/20 focus:border-[#D46D77]'
@@ -571,13 +571,13 @@ export function ReadyRegisterSection() {
 
                   {/* 3 Workshops Selection: Video Editing, AI Prompting, Linux — Choose ONLY ONE */}
                   <fieldset data-form-fade>
-                    <legend className="text-xs font-semibold text-white">
+                    <legend className="text-[11px] font-semibold text-white sm:text-xs">
                       {t.form.workshopLabel} *
                     </legend>
                     <div
                       role="radiogroup"
                       aria-label={t.form.workshopLabel}
-                      className="mt-2 grid grid-cols-3 gap-2 sm:gap-3"
+                      className="mt-1.5 grid grid-cols-3 gap-2 sm:gap-3"
                     >
                       {WORKSHOPS.map((w) => {
                         const active = workshopId === w.id;
@@ -589,13 +589,13 @@ export function ReadyRegisterSection() {
                             aria-checked={active}
                             data-testid={`workshop-option-${w.id}`}
                             onClick={() => handleWorkshopChange(w.id)}
-                            className={`flex min-h-[52px] items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-start transition-colors duration-150 sm:min-h-[56px] sm:px-3.5 sm:py-3 ${
+                            className={`flex min-h-[44px] items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-start transition-colors duration-150 sm:min-h-[52px] sm:px-3.5 sm:py-2.5 ${
                               active
                                 ? 'border-[#D46D77] bg-[#D46D77]/18 text-white ring-1 ring-[#D46D77]/70'
                                 : 'border-white/18 bg-[#14141C] text-zinc-300 hover:border-[#D46D77]/55 hover:text-white'
                             }`}
                           >
-                            <span className="text-xs font-bold leading-snug text-white sm:text-sm">
+                            <span className="text-[11px] font-bold leading-tight text-white sm:text-sm">
                               {w.shortTitle[lang]}
                             </span>
                             <span
@@ -615,10 +615,10 @@ export function ReadyRegisterSection() {
 
                   {/* 2-Day Workshop Dates: user can toggle 22 Dec, 23 Dec, or BOTH */}
                   <fieldset data-form-fade>
-                    <legend className="text-xs font-semibold text-white">
+                    <legend className="text-[11px] font-semibold text-white sm:text-xs">
                       {t.form.dateLabel} *
                     </legend>
-                    <div className="mt-2 grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div className="mt-1.5 grid grid-cols-2 gap-2.5 sm:gap-3">
                       {ATTENDANCE_DAYS.map((day) => {
                         const active = selectedDays.includes(day.id);
                         const hasError = Boolean(getFieldError('attendance_day'));
@@ -629,7 +629,7 @@ export function ReadyRegisterSection() {
                             aria-pressed={active}
                             data-testid={`day-option-${day.id}`}
                             onClick={() => toggleAttendanceDay(day.id)}
-                            className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors duration-150 ${
+                            className={`flex h-9.5 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 sm:h-11 sm:text-sm ${
                               active
                                 ? 'border-[#D46D77] bg-[#D46D77] text-black'
                                 : hasError
@@ -638,9 +638,9 @@ export function ReadyRegisterSection() {
                             }`}
                           >
                             {active ? (
-                              <Check className="h-4 w-4 stroke-[2.6]" />
+                              <Check className="h-3.5 w-3.5 stroke-[2.6] sm:h-4 sm:w-4" />
                             ) : (
-                              <Calendar className="h-4 w-4" />
+                              <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             )}
                             <span>{day.label[lang]}</span>
                           </button>
@@ -658,7 +658,7 @@ export function ReadyRegisterSection() {
                   <label
                     htmlFor="wantsLunch"
                     data-form-fade
-                    className={`group flex cursor-pointer items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-300 ease-out sm:p-4 ${
+                    className={`group flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition-all duration-300 ease-out sm:gap-3.5 sm:rounded-2xl sm:p-3.5 ${
                       wantsLunch
                         ? 'border-[#D46D77]/45 bg-[#D46D77]/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                         : 'border-white/12 bg-white/[0.03] hover:border-white/22 hover:bg-white/[0.045]'
@@ -674,22 +674,22 @@ export function ReadyRegisterSection() {
                     />
 
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors duration-300 sm:h-11 sm:w-11 ${
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-300 sm:h-10 sm:w-10 sm:rounded-xl ${
                         wantsLunch
                           ? 'border-[#D46D77]/40 bg-[#D46D77]/18 text-[#F2B1B7]'
                           : 'border-white/12 bg-white/[0.05] text-zinc-300'
                       }`}
                     >
-                      <Utensils className="h-4.5 w-4.5 stroke-[1.75]" />
+                      <Utensils className="h-4 w-4 stroke-[1.75]" />
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-white">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="text-xs font-semibold text-white sm:text-sm">
                           {t.form.lunchTitle}
                         </span>
                         <span
-                          className={`font-mono-tabular rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors duration-300 ${
+                          className={`font-mono-tabular rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors duration-300 sm:px-2.5 sm:text-[11px] ${
                             wantsLunch
                               ? 'bg-[#D46D77]/25 text-[#F6C8CC]'
                               : 'bg-white/[0.08] text-zinc-300'
@@ -698,23 +698,23 @@ export function ReadyRegisterSection() {
                           {t.form.lunchPriceBadge}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs leading-snug text-zinc-300">
+                      <p className="mt-0.5 text-[11px] leading-snug text-zinc-300 sm:mt-1 sm:text-xs">
                         {t.form.lunchDesc}
                       </p>
                     </div>
 
                     <span
                       aria-hidden="true"
-                      className={`relative flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300 ${
+                      className={`relative flex h-5.5 w-10 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300 sm:h-6 sm:w-11 ${
                         wantsLunch
                           ? 'border-[#D46D77]/55 bg-[#D46D77]/80'
                           : 'border-white/20 bg-white/12'
                       }`}
                     >
                       <span
-                        className={`h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out ${
+                        className={`h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out sm:h-4.5 sm:w-4.5 ${
                           wantsLunch
-                            ? 'translate-x-5 rtl:-translate-x-5'
+                            ? 'translate-x-4.5 sm:translate-x-5 rtl:-translate-x-4.5 sm:rtl:-translate-x-5'
                             : 'translate-x-0'
                         }`}
                       />
@@ -727,7 +727,7 @@ export function ReadyRegisterSection() {
                       ref={errorAlertRef}
                       role="alert"
                       data-testid="form-validation-banner"
-                      className="flex items-center gap-2.5 rounded-xl border border-[#F0717E]/55 bg-[#230B10] px-3.5 py-2.5 text-xs text-white"
+                      className="flex items-center gap-2.5 rounded-xl border border-[#F0717E]/55 bg-[#230B10] px-3 py-2 text-xs text-white"
                     >
                       <AlertCircle className="h-4 w-4 shrink-0 text-[#F0717E]" />
                       <div className="min-w-0">
@@ -743,7 +743,7 @@ export function ReadyRegisterSection() {
                     <div
                       role="alert"
                       data-testid="form-server-error"
-                      className="rounded-lg border border-[#D46D77]/60 bg-[#3B1119] px-3.5 py-2.5 text-xs font-medium text-white sm:text-sm"
+                      className="rounded-lg border border-[#D46D77]/60 bg-[#3B1119] px-3 py-2 text-xs font-medium text-white sm:text-sm"
                     >
                       {serverError}
                     </div>
@@ -752,13 +752,13 @@ export function ReadyRegisterSection() {
                   {/* Summary & Submit Bar */}
                   <div
                     data-form-fade
-                    className="flex flex-row items-center justify-between gap-3 border-t border-white/12 pt-3"
+                    className="flex flex-row items-center justify-between gap-3 border-t border-white/12 pt-2.5 sm:pt-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-zinc-300">{t.form.dueOnArrival}</p>
+                      <p className="text-[11px] font-medium text-zinc-300 sm:text-xs">{t.form.dueOnArrival}</p>
                       <p
                         data-testid="arrival-total"
-                        className="font-mono-tabular text-lg font-bold text-white sm:text-xl"
+                        className="font-mono-tabular text-base font-bold text-white sm:text-xl"
                       >
                         {wantsLunch ? `${LUNCH_PRICE_DA} DA` : `0 DA`}
                         <span className="ms-1.5 hidden text-xs font-normal text-zinc-400 sm:inline">
@@ -772,7 +772,7 @@ export function ReadyRegisterSection() {
                       data-testid="submit-registration-btn"
                       disabled={submitting}
                       aria-busy={submitting}
-                      className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D46D77] px-5 text-sm font-bold text-black transition-all duration-150 hover:bg-[#EB8490] disabled:opacity-65 sm:min-w-[210px] sm:px-6"
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D46D77] px-4 text-xs font-bold text-black transition-all duration-150 hover:bg-[#EB8490] disabled:opacity-65 sm:h-12 sm:min-w-[210px] sm:px-6 sm:text-sm"
                     >
                       {submitting ? (
                         <>

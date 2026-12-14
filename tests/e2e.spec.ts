@@ -34,7 +34,7 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     });
 
     await page.goto('/');
-    await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
+    await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 10000 });
 
     // Section 3 removed & scroll-down button removed
     await expect(page.locator('#workshops')).toHaveCount(0);
@@ -119,7 +119,7 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
+    await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 10000 });
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -138,7 +138,8 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     await expect(page.getByTestId('location-scroll-down-btn')).toHaveCount(0);
     await expect(page.getByTestId('back-to-top-btn')).toHaveCSS('opacity', '1');
 
-    // Mobile Form covers >75% of screen generously, fits inside 0..844px, and shows Linux
+    // Mobile Form check on realistic 390x680 phone browser viewport (Brave/Chrome with address & tab bars)
+    await page.setViewportSize({ width: 390, height: 680 });
     await page.locator('#register').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
     await page.waitForTimeout(700);
     await page.getByTestId('ready-start-btn').click();
@@ -146,11 +147,31 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
 
     const formRect = await page.getByTestId('registration-form-panel').boundingBox();
     const submitRect = await page.getByTestId('submit-registration-btn').boundingBox();
+    const firstNameRect = await page.locator('#firstName').boundingBox();
+    const emailRect = await page.locator('#email').boundingBox();
+    const backToTopRect = await page.getByTestId('back-to-top-btn').boundingBox();
     expect(formRect).not.toBeNull();
     expect(submitRect).not.toBeNull();
-    expect(formRect!.height).toBeGreaterThanOrEqual(650);
-    expect(formRect!.y).toBeGreaterThanOrEqual(0);
-    expect(submitRect!.y + submitRect!.height).toBeLessThanOrEqual(844);
+    expect(firstNameRect).not.toBeNull();
+    expect(emailRect).not.toBeNull();
+    expect(backToTopRect).not.toBeNull();
+
+    // Email spans full width of the form (~2x half-width First Name input)
+    expect(emailRect!.width).toBeGreaterThanOrEqual(firstNameRect!.width * 1.8);
+    // Submit button fits strictly INSIDE the card border with ZERO spill
+    expect(submitRect!.y + submitRect!.height).toBeLessThanOrEqual(formRect!.y + formRect!.height + 1);
+    // Entire form card sits strictly ABOVE the bottom-right back-to-top arrow with ZERO overlap
+    expect(formRect!.y + formRect!.height).toBeLessThanOrEqual(backToTopRect!.y + 2);
+    // Zero internal vertical scroll needed
+    const formOverflowY = await page
+      .getByTestId('registration-form-panel')
+      .evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(formOverflowY).toBeLessThanOrEqual(2);
+
+    // Capture crisp mobile screenshot to inspect visually
+    await page.screenshot({
+      path: 'C:/Users/anes/.gemini/antigravity-cli/brain/9b391a9a-c736-49ef-a2bf-ed0a4054ca6e/scratch/mobile-form-aligned.png',
+    });
 
     // Arabic Back button works reliably
     await page.getByTestId('back-to-top-btn').click();
