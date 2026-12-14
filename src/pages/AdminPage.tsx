@@ -88,7 +88,7 @@ export function AdminPage() {
     const res = await signInAdmin(emailInput, passwordInput);
     setLoggingIn(false);
     if (res.error || !res.email) {
-      setLoginError(t.admin.login.error);
+      setLoginError(isSupabaseConfigured && res.error ? res.error : t.admin.login.error);
       return;
     }
     setAdminEmail(res.email);

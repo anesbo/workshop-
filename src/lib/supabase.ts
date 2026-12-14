@@ -271,15 +271,20 @@ export async function signInAdmin(
     if (error || !data.user) {
       return { error: error?.message ?? 'Authentication failed' };
     }
-    const { data: adminRow } = await supabase
+    const { data: adminRow, error: adminErr } = await supabase
       .from('admin_users')
       .select('user_id')
       .eq('user_id', data.user.id)
       .maybeSingle();
 
+    if (adminErr) {
+      await supabase.auth.signOut();
+      return { error: `Admin check failed: ${adminErr.message}` };
+    }
+
     if (!adminRow) {
       await supabase.auth.signOut();
-      return { error: 'This account does not have administrator privileges.' };
+      return { error: 'Signed in, but this user UUID is not in public.admin_users yet.' };
     }
     return { email: data.user.email ?? cleanEmail };
   }
