@@ -29,7 +29,7 @@ export const registrationSchema = z.object({
     .max(160, 'email')
     .email('email'),
   workshop_id: z.enum(['video-editing', 'ai-prompting', 'linux']),
-  attendance_day: z.enum(['22-dec', '23-dec']),
+  attendance_day: z.enum(['22-dec', '23-dec', 'both-days']),
   wants_lunch: z.boolean(),
   preferred_language: z.enum(['en', 'ar']),
   website: z.string().max(0).optional(),

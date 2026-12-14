@@ -21,14 +21,16 @@ import {
   LUNCH_PRICE_DA,
   VENUE_INFO,
   WORKSHOPS,
+  getAttendanceDayLabel,
   type AttendanceDayId,
   type RegistrationRecord,
+  type SingleAttendanceDayId,
   type WorkshopId,
 } from '../types/workshop';
 import { EsperanzaCanvasBg } from './EsperanzaCanvasBg';
 import { FloatingGlassIcons } from './FloatingGlassIcons';
 
-type FieldName = 'first_name' | 'last_name' | 'specialty' | 'email';
+type FieldName = 'first_name' | 'last_name' | 'specialty' | 'email' | 'attendance_day';
 
 export function ReadyRegisterSection() {
   const { t, lang, isRtl } = useLanguage();
@@ -39,7 +41,13 @@ export function ReadyRegisterSection() {
   const [specialty, setSpecialty] = useState('');
   const [email, setEmail] = useState('');
   const [workshopId, setWorkshopId] = useState<WorkshopId>('video-editing');
-  const [attendanceDay, setAttendanceDay] = useState<AttendanceDayId>('22-dec');
+  const [selectedDays, setSelectedDays] = useState<SingleAttendanceDayId[]>([]);
+  const attendanceDay: AttendanceDayId | null =
+    selectedDays.length === 2
+      ? 'both-days'
+      : selectedDays.length === 1
+        ? selectedDays[0]
+        : null;
   const [wantsLunch, setWantsLunch] = useState(false);
   const [honeypot, setHoneypot] = useState('');
 
@@ -88,13 +96,21 @@ export function ReadyRegisterSection() {
     if (field === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return t.form.errors.email;
     }
+    if (field === 'attendance_day' && !attendanceDay) {
+      return t.form.errors.date;
+    }
     return null;
   };
 
   const handleWorkshopChange = (id: WorkshopId) => {
     setWorkshopId(id);
-    const match = WORKSHOPS.find((w) => w.id === id);
-    if (match) setAttendanceDay(match.defaultDay);
+  };
+
+  const toggleAttendanceDay = (dayId: SingleAttendanceDayId) => {
+    setSelectedDays((prev) =>
+      prev.includes(dayId) ? prev.filter((d) => d !== dayId) : [...prev, dayId],
+    );
+    setTouched((p) => ({ ...p, attendance_day: true }));
   };
 
   useEffect(() => {
@@ -104,23 +120,31 @@ export function ReadyRegisterSection() {
     if (lastName.trim().length < 2) stillBad.push(t.form.lastName);
     if (specialty.trim().length < 2) stillBad.push(t.form.specialty);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) stillBad.push(t.form.email);
+    if (!attendanceDay) stillBad.push(t.form.dateLabel);
     if (stillBad.length === 0) {
       setValidationBanner(null);
     } else if (stillBad.length !== validationBanner.length) {
       setValidationBanner(stillBad);
     }
-  }, [firstName, lastName, specialty, email, validationBanner, t.form]);
+  }, [firstName, lastName, specialty, email, attendanceDay, validationBanner, t.form]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
-    setTouched({ first_name: true, last_name: true, specialty: true, email: true });
+    setTouched({
+      first_name: true,
+      last_name: true,
+      specialty: true,
+      email: true,
+      attendance_day: true,
+    });
 
     const invalidLabels: string[] = [];
     if (firstName.trim().length < 2) invalidLabels.push(t.form.firstName);
     if (lastName.trim().length < 2) invalidLabels.push(t.form.lastName);
     if (specialty.trim().length < 2) invalidLabels.push(t.form.specialty);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) invalidLabels.push(t.form.email);
+    if (!attendanceDay) invalidLabels.push(t.form.dateLabel);
 
     const candidate = {
       first_name: firstName,
@@ -128,7 +152,7 @@ export function ReadyRegisterSection() {
       specialty,
       email,
       workshop_id: workshopId,
-      attendance_day: attendanceDay,
+      attendance_day: attendanceDay ?? '',
       wants_lunch: wantsLunch,
       preferred_language: lang,
       website: honeypot,
@@ -174,6 +198,7 @@ export function ReadyRegisterSection() {
     setLastName('');
     setSpecialty('');
     setEmail('');
+    setSelectedDays([]);
     setWantsLunch(false);
     setTouched({});
     setValidationBanner(null);
@@ -184,7 +209,9 @@ export function ReadyRegisterSection() {
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
 
   const selectedWorkshopInfo = WORKSHOPS.find((w) => w.id === (confirmed?.workshop_id ?? workshopId));
-  const selectedDayInfo = ATTENDANCE_DAYS.find((d) => d.id === (confirmed?.attendance_day ?? attendanceDay));
+  const confirmedDayLabel = confirmed?.attendance_day
+    ? getAttendanceDayLabel(confirmed.attendance_day, lang)
+    : '';
 
   return (
     <section
@@ -289,7 +316,7 @@ export function ReadyRegisterSection() {
                       <div className="flex justify-between gap-4">
                         <dt className="text-zinc-400">{t.form.success.dayLabel}</dt>
                         <dd className="text-end font-semibold text-white">
-                          {selectedDayInfo?.label[lang]} · {EVENT_DATES_LABEL[lang]}
+                          {confirmedDayLabel} · {EVENT_DATES_LABEL[lang]}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4">
@@ -504,61 +531,69 @@ export function ReadyRegisterSection() {
                             aria-checked={active}
                             data-testid={`workshop-option-${w.id}`}
                             onClick={() => handleWorkshopChange(w.id)}
-                            className={`flex min-h-[68px] flex-col justify-between rounded-xl border p-2.5 text-start transition-colors duration-150 sm:min-h-[76px] sm:p-3.5 ${
+                            className={`flex min-h-[52px] items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-start transition-colors duration-150 sm:min-h-[56px] sm:px-3.5 sm:py-3 ${
                               active
                                 ? 'border-[#D46D77] bg-[#D46D77]/18 text-white ring-1 ring-[#D46D77]/70'
                                 : 'border-white/18 bg-[#14141C] text-zinc-300 hover:border-[#D46D77]/55 hover:text-white'
                             }`}
                           >
-                            <div className="flex items-start justify-between gap-1">
-                              <span className="text-xs font-bold leading-snug text-white sm:text-sm">
-                                {w.shortTitle[lang]}
-                              </span>
-                              <span
-                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border sm:h-5 sm:w-5 ${
-                                  active
-                                    ? 'border-[#D46D77] bg-[#D46D77] text-black'
-                                    : 'border-white/35'
-                                }`}
-                              >
-                                {active && <Check className="h-3 w-3 stroke-[2.6]" />}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-[11px] font-medium text-zinc-300 sm:text-xs">
-                              {w.level[lang]}
-                            </p>
+                            <span className="text-xs font-bold leading-snug text-white sm:text-sm">
+                              {w.shortTitle[lang]}
+                            </span>
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border sm:h-5 sm:w-5 ${
+                                active
+                                  ? 'border-[#D46D77] bg-[#D46D77] text-black'
+                                  : 'border-white/35'
+                              }`}
+                            >
+                              {active && <Check className="h-3 w-3 stroke-[2.6]" />}
+                            </span>
                           </button>
                         );
                       })}
                     </div>
                   </fieldset>
 
-                  {/* 2-Day Workshop Dates: 22 Dec & 23 Dec */}
+                  {/* 2-Day Workshop Dates: user can toggle 22 Dec, 23 Dec, or BOTH */}
                   <fieldset>
                     <legend className="text-xs font-semibold text-white">
                       {t.form.dateLabel} *
                     </legend>
                     <div className="mt-2 grid grid-cols-2 gap-2.5 sm:gap-3">
                       {ATTENDANCE_DAYS.map((day) => {
-                        const active = attendanceDay === day.id;
+                        const active = selectedDays.includes(day.id);
+                        const hasError = Boolean(getFieldError('attendance_day'));
                         return (
                           <button
                             key={day.id}
                             type="button"
+                            aria-pressed={active}
                             data-testid={`day-option-${day.id}`}
-                            onClick={() => setAttendanceDay(day.id)}
+                            onClick={() => toggleAttendanceDay(day.id)}
                             className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors duration-150 ${
                               active
                                 ? 'border-[#D46D77] bg-[#D46D77] text-black'
-                                : 'border-white/18 bg-[#14141C] text-zinc-200 hover:border-[#D46D77]/65 hover:text-white'
+                                : hasError
+                                  ? 'border-[#F0717E] bg-[#1E0D11] text-zinc-200 hover:border-[#F0717E]'
+                                  : 'border-white/18 bg-[#14141C] text-zinc-200 hover:border-[#D46D77]/65 hover:text-white'
                             }`}
                           >
-                            <Calendar className="h-4 w-4" />
+                            {active ? (
+                              <Check className="h-4 w-4 stroke-[2.6]" />
+                            ) : (
+                              <Calendar className="h-4 w-4" />
+                            )}
                             <span>{day.label[lang]}</span>
                           </button>
                         );
                       })}
                     </div>
+                    {getFieldError('attendance_day') && (
+                      <p className="mt-1 text-[11px] font-medium text-[#F49AA2]">
+                        {getFieldError('attendance_day')}
+                      </p>
+                    )}
                   </fieldset>
 
                   {/* Calm, Sharp, Eye-Pleasing Lunch Reservation Card */}

@@ -30,9 +30,10 @@ import {
 } from '../lib/supabase';
 import { exportToCsv, exportToExcel } from '../lib/exportData';
 import {
-  ATTENDANCE_DAYS,
+  ALL_ATTENDANCE_DAY_OPTIONS,
   LUNCH_PRICE_DA,
   WORKSHOPS,
+  getAttendanceDayLabel,
   type AttendanceDayId,
   type PaymentStatus,
   type RegistrationRecord,
@@ -134,7 +135,14 @@ export function AdminPage() {
     const q = searchQuery.trim().toLowerCase();
     return records.filter((r) => {
       if (workshopFilter !== 'all' && r.workshop_id !== workshopFilter) return false;
-      if (dayFilter !== 'all' && r.attendance_day !== dayFilter) return false;
+      if (dayFilter === 'both-days' && r.attendance_day !== 'both-days') return false;
+      if (
+        (dayFilter === '22-dec' || dayFilter === '23-dec') &&
+        r.attendance_day !== dayFilter &&
+        r.attendance_day !== 'both-days'
+      ) {
+        return false;
+      }
       if (lunchFilter === 'yes' && !r.wants_lunch) return false;
       if (lunchFilter === 'no' && r.wants_lunch) return false;
       if (q) {
@@ -155,8 +163,7 @@ export function AdminPage() {
   const getWorkshopName = (id: WorkshopId) =>
     WORKSHOPS.find((w) => w.id === id)?.shortTitle[lang] ?? id;
 
-  const getDayLabel = (id: AttendanceDayId) =>
-    ATTENDANCE_DAYS.find((d) => d.id === id)?.label[lang] ?? id;
+  const getDayLabel = (id: AttendanceDayId) => getAttendanceDayLabel(id, lang);
 
   if (checkingAuth) {
     return (
@@ -423,7 +430,7 @@ export function AdminPage() {
                 className="h-10 w-full rounded-lg border border-white/15 bg-[#14141B] px-3 text-sm text-white focus:border-[#D46D77] focus:outline-none"
               >
                 <option value="all">{t.admin.filters.allDays}</option>
-                {ATTENDANCE_DAYS.map((d) => (
+                {ALL_ATTENDANCE_DAY_OPTIONS.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.label[lang]}
                   </option>

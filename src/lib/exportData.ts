@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import {
-  ATTENDANCE_DAYS,
   WORKSHOPS,
+  getAttendanceDayLabel,
   type Language,
   type RegistrationRecord,
 } from '../types/workshop';
@@ -13,8 +13,7 @@ function formatWorkshopName(id: string, lang: Language): string {
 }
 
 function formatDayName(id: string, lang: Language): string {
-  const found = ATTENDANCE_DAYS.find((d) => d.id === id);
-  return found ? found.label[lang] : id;
+  return getAttendanceDayLabel(id, lang);
 }
 
 function buildRows(records: RegistrationRecord[], lang: Language) {

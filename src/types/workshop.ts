@@ -2,7 +2,9 @@ export type Language = 'en' | 'ar';
 
 export type WorkshopId = 'video-editing' | 'ai-prompting' | 'linux';
 
-export type AttendanceDayId = '22-dec' | '23-dec';
+export type SingleAttendanceDayId = '22-dec' | '23-dec';
+
+export type AttendanceDayId = SingleAttendanceDayId | 'both-days';
 
 export type PaymentStatus = 'pay_on_arrival' | 'paid' | 'waived';
 
@@ -60,7 +62,7 @@ export const VENUE_INFO = {
 } as const;
 
 export const ATTENDANCE_DAYS: Array<{
-  id: AttendanceDayId;
+  id: SingleAttendanceDayId;
   label: { en: string; ar: string };
 }> = [
   {
@@ -72,6 +74,25 @@ export const ATTENDANCE_DAYS: Array<{
     label: { en: '23 Dec', ar: '23 ديسمبر' },
   },
 ];
+
+export const ALL_ATTENDANCE_DAY_OPTIONS: Array<{
+  id: AttendanceDayId;
+  label: { en: string; ar: string };
+}> = [
+  ...ATTENDANCE_DAYS,
+  {
+    id: 'both-days',
+    label: { en: '22 & 23 Dec (Both Days)', ar: '22 و 23 ديسمبر (اليومان معاً)' },
+  },
+];
+
+export function getAttendanceDayLabel(id: AttendanceDayId | string, lang: Language): string {
+  if (id === 'both-days') {
+    return lang === 'ar' ? '22 و 23 ديسمبر' : '22 & 23 Dec';
+  }
+  const found = ATTENDANCE_DAYS.find((d) => d.id === id);
+  return found ? found.label[lang] : id;
+}
 
 export const WORKSHOPS: WorkshopInfo[] = [
   {

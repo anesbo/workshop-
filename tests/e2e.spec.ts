@@ -30,8 +30,8 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     await page.waitForTimeout(600);
 
     // 2. Scroll to Section 3 (#register) -> Start Registration -> select Linux course
-    await page.locator('#register').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
+    await page.locator('#register').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(700);
     await page.getByTestId('ready-start-btn').click();
     await page.waitForTimeout(700);
 
@@ -39,8 +39,25 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     await expect(page.getByTestId('workshop-option-ai-prompting')).toBeVisible();
     await expect(page.getByTestId('workshop-option-linux')).toBeVisible();
 
+    // Verify no subtitle under workshop category buttons
+    await expect(page.getByTestId('workshop-option-video-editing')).not.toContainText('Hands-on');
+    await expect(page.getByTestId('workshop-option-ai-prompting')).not.toContainText('Applied AI');
+    await expect(page.getByTestId('workshop-option-linux')).not.toContainText('CLI');
+
+    // Verify date is NOT auto-picked on load or when switching workshops, and BOTH days can be selected
+    await expect(page.getByTestId('day-option-22-dec')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('day-option-23-dec')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByTestId('day-option-22-dec').click();
+    await page.getByTestId('day-option-23-dec').click();
+    await expect(page.getByTestId('day-option-22-dec')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('day-option-23-dec')).toHaveAttribute('aria-pressed', 'true');
+
     await page.getByTestId('workshop-option-linux').click();
     await expect(page.getByTestId('workshop-option-linux')).toHaveAttribute('aria-checked', 'true');
+    // Switching to Linux must keep user's manual two-day choice
+    await expect(page.getByTestId('day-option-22-dec')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('day-option-23-dec')).toHaveAttribute('aria-pressed', 'true');
 
     // Custom validation error check
     await page.fill('#email', 'wrong-email');
@@ -61,13 +78,15 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     const regCode = (await page.getByTestId('confirmed-code').textContent())?.trim() ?? '';
     expect(regCode).toMatch(/^ESP-[0-9A-F]{8}$/);
 
-    // 3. Verify Linux registration & filter in /admin
+    // 3. Verify Linux + Both Days registration & filter in /admin
     await page.goto('/admin');
     await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
     await page.fill('#adminPassword', 'esperanza-admin-2026');
     await page.getByTestId('admin-login-submit').click();
     await page.getByTestId('filter-workshop').selectOption('linux');
+    await page.getByTestId('filter-day').selectOption('both-days');
     await expect(page.getByTestId(`reg-row-${regCode}`)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId(`reg-row-${regCode}`)).toContainText('22 & 23 Dec');
 
     expect(errors).toEqual([]);
   });
@@ -85,8 +104,8 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     expect(overflow).toBeLessThanOrEqual(2);
 
     // Mobile 3D World canvas allows vertical scrolling (touch-action: pan-y)
-    await page.locator('#location').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
+    await page.locator('#location').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(700);
     const touchAction = await page
       .locator('#location canvas')
       .evaluate((el) => getComputedStyle(el).touchAction);
@@ -97,8 +116,8 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     await expect(page.getByTestId('back-to-top-btn')).toHaveCSS('opacity', '1');
 
     // Mobile Form covers >75% of screen generously, fits inside 0..844px, and shows Linux
-    await page.locator('#register').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
+    await page.locator('#register').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(700);
     await page.getByTestId('ready-start-btn').click();
     await page.waitForTimeout(700);
 
@@ -115,8 +134,8 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     await page.waitForTimeout(650);
     await page.getByTestId('lang-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await page.locator('#register').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
+    await page.locator('#register').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(700);
     await page.getByTestId('form-back-btn').click();
     await page.waitForTimeout(650);
     await expect(page.getByTestId('ready-start-btn')).toBeInViewport();

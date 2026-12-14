@@ -31,7 +31,7 @@ create table if not exists public.registrations (
     workshop_id in ('video-editing', 'ai-prompting', 'linux')
   ),
   attendance_day text not null check (
-    attendance_day in ('22-dec', '23-dec')
+    attendance_day in ('22-dec', '23-dec', 'both-days')
   ),
   wants_lunch boolean not null default false,
   lunch_fee_da integer not null default 0 check (

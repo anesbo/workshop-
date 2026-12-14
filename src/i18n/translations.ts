@@ -73,7 +73,7 @@ export const translations = {
       email: 'Email Address',
       emailPlaceholder: 'you@example.com',
       workshopLabel: 'Select Workshop (Choose one)',
-      dateLabel: 'Workshop Date (2-Day Event)',
+      dateLabel: 'Workshop Date (Choose 1 or both)',
       lunchTitle: 'Reserve Event Lunch Meal',
       lunchDesc: 'Optional meal served during the break. Payment is collected in cash upon arrival.',
       lunchPriceBadge: '200 DA · Pay on arrival',
@@ -88,6 +88,7 @@ export const translations = {
         lastName: 'Last name must be at least 2 letters.',
         specialty: 'Enter your academic or professional specialty.',
         email: 'Enter a valid email address (e.g. name@domain.com).',
+        date: 'Please choose at least one date (22 Dec, 23 Dec, or both).',
       },
       success: {
         badge: 'SEAT CONFIRMED',
@@ -228,7 +229,7 @@ export const translations = {
       email: 'البريد الإلكتروني',
       emailPlaceholder: 'you@example.com',
       workshopLabel: 'اختيار الورشة (ورشة واحدة فقط)',
-      dateLabel: 'تاريخ الورشة (حدث لمدة يومين)',
+      dateLabel: 'تاريخ الورشة (اختر يوماً أو كليهما)',
       lunchTitle: 'حجز وجبة الغداء',
       lunchDesc: 'وجبة غداء اختيارية تُقدّم خلال الاستراحة. يتم الدفع نقداً عند الوصول إلى الحدث.',
       lunchPriceBadge: '200 دج · الدفع عند الوصول',
@@ -243,6 +244,7 @@ export const translations = {
         lastName: 'يجب أن يحتوي اللقب على حرفين على الأقل.',
         specialty: 'يرجى إدخال التخصص الدراسي أو المهني.',
         email: 'يرجى إدخال بريد إلكتروني صحيح (مثال: name@domain.com).',
+        date: 'يرجى اختيار تاريخ واحد على الأقل (22 أو 23 ديسمبر أو كليهما).',
       },
       success: {
         badge: 'تم تأكيد المقعد',
