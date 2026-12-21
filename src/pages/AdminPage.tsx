@@ -8,6 +8,7 @@ import {
   Globe,
   Loader2,
   LogOut,
+  Mail,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -299,6 +300,15 @@ export function AdminPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/admin/emails"
+                data-testid="open-email-studio-link"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#D46D77]/55 bg-[#D46D77]/12 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-[#D46D77] hover:bg-[#D46D77]/22"
+              >
+                <Mail className="h-4 w-4 text-[#EB8490]" />
+                <span>{t.admin.emailStudio}</span>
+              </Link>
+
               <button
                 type="button"
                 onClick={loadData}

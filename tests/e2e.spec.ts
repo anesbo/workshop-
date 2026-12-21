@@ -104,12 +104,17 @@ test.describe('Esperanza Club Workshops — 3-Section & Linux Course Verificatio
     const regCode = (await page.getByTestId('confirmed-code').textContent())?.trim() ?? '';
     expect(regCode).toMatch(/^ESP-[0-9A-F]{8}$/);
 
-    // 3. Verify /admin renders live login screen with NO sandbox hint/banner
+    // 3. Verify /admin & /admin/emails render live auth screens cleanly with NO sandbox hint
     await page.goto('/admin');
     await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
     await expect(page.getByTestId('admin-login-form')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('Sandbox');
     await expect(page.locator('#adminEmail')).toHaveValue('');
+
+    await page.goto('/admin/emails');
+    await expect(page.getByTestId('preloader')).toHaveCount(0, { timeout: 6000 });
+    await expect(page.getByTestId('email-studio-login-form')).toBeVisible();
+    await expect(page.getByTestId('back-to-admin-link')).toBeVisible();
 
     expect(errors).toEqual([]);
   });

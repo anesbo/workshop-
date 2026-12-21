@@ -259,3 +259,59 @@ export async function restoreRegistration(record: RegistrationRecord): Promise<v
     preferred_language: record.preferred_language,
   });
 }
+
+export interface SendAdminEmailInput {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  senderName: string;
+  senderEmail: string;
+  appPassword: string;
+}
+
+export async function sendAdminEmail(
+  payload: SendAdminEmailInput,
+): Promise<{ ok: boolean; messageId?: string | null; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: 'Database is not configured.' };
+  }
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) {
+    return { ok: false, error: 'Admin session expired. Please sign in again.' };
+  }
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: SUPABASE_ANON_KEY!,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      messageId?: string | null;
+      error?: string;
+    };
+
+    if (!res.ok || !json.ok) {
+      return {
+        ok: false,
+        error: json.error ?? `Email send failed (HTTP ${res.status}).`,
+      };
+    }
+
+    return { ok: true, messageId: json.messageId ?? null };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error reaching send-email function.',
+    };
+  }
+}
