@@ -110,8 +110,12 @@ export function CertificateStudio({
     if (!pos) return;
     const nextX = Math.max(0.05, Math.min(0.95, pos.nx + dragOffsetRef.current.dx));
     const nextY = Math.max(0.05, Math.min(0.95, pos.ny + dragOffsetRef.current.dy));
-    update('stampX', Number(nextX.toFixed(4)));
-    update('stampY', Number(nextY.toFixed(4)));
+    // Update X and Y atomically in one state update so Y never overwrites X
+    onChange({
+      ...config,
+      stampX: Number(nextX.toFixed(4)),
+      stampY: Number(nextY.toFixed(4)),
+    });
   };
 
   const handleStampPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -377,7 +381,45 @@ export function CertificateStudio({
               </div>
             </div>
 
-            <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div>
+                <div className="flex justify-between text-[11px] text-zinc-300">
+                  <span>{isAr ? 'أفقي (يسار / يمين)' : 'Left / Right (X)'}</span>
+                  <span className="font-mono-tabular text-[#6EC1F5]">
+                    {Math.round(config.stampX * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  data-testid="stamp-x-slider"
+                  min={0.05}
+                  max={0.95}
+                  step={0.005}
+                  value={config.stampX}
+                  onChange={(e) => update('stampX', Number(e.target.value))}
+                  className="mt-1 w-full accent-[#2F92D0]"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-[11px] text-zinc-300">
+                  <span>{isAr ? 'عمودي (أعلى / أسفل)' : 'Up / Down (Y)'}</span>
+                  <span className="font-mono-tabular text-[#6EC1F5]">
+                    {Math.round(config.stampY * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  data-testid="stamp-y-slider"
+                  min={0.05}
+                  max={0.95}
+                  step={0.005}
+                  value={config.stampY}
+                  onChange={(e) => update('stampY', Number(e.target.value))}
+                  className="mt-1 w-full accent-[#2F92D0]"
+                />
+              </div>
+
               <div>
                 <div className="flex justify-between text-[11px] text-zinc-300">
                   <span>{isAr ? 'الحجم' : 'Size'}</span>
