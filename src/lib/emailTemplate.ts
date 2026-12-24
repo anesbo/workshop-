@@ -162,6 +162,31 @@ export const EMAIL_PRESETS: EmailPreset[] = [
     },
   },
   {
+    id: 'certificate-thanks',
+    label: { en: 'Thank You + Certificate', ar: 'شكر مع شهادة' },
+    config: {
+      theme: 'light',
+      fontId: 'modern-sans',
+      accentColor: '#2F92D0',
+      direction: 'ltr',
+      showLogo: true,
+      showDetailsCard: true,
+      showCtaButton: false,
+      subject: 'Thank you for attending {{workshop}} — Your Esperanza Certificate',
+      preheader: 'Your official Certificate of Appreciation is attached, {{first_name}}!',
+      eyebrow: 'ESPERANZA CLUB · OFFICIAL CERTIFICATE',
+      heading: 'Thank you for joining us, {{first_name}}!',
+      body:
+        'Thank you for attending the {{workshop}} Workshop on {{date}} at Scientific Leisure Center, Jijel.\n\n' +
+        'We truly appreciate your energy, curiosity, and active participation. Your personalized Certificate of Appreciation is attached directly to this email — feel free to download and share it on LinkedIn or with your network.\n\n' +
+        'We hope to see you at our next Esperanza Club event!',
+      ctaLabel: 'Open Venue in Google Maps',
+      ctaUrl: VENUE_INFO.googleMapsUrl,
+      footerNote:
+        'Esperanza Club · University of Mohammed Seddik Ben Yahia, Jijel · Official Workshop Certificate',
+    },
+  },
+  {
     id: 'arabic-welcome',
     label: { en: 'Arabic Confirmation (RTL)', ar: 'تأكيد بالعربية (RTL)' },
     config: {

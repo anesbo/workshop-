@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  Award,
   Check,
   CheckCircle2,
   Clock,
@@ -47,6 +48,12 @@ import {
   type EmailFontId,
   type EmailTheme,
 } from '../lib/emailTemplate';
+import {
+  DEFAULT_CERTIFICATE_CONFIG,
+  renderCertificateAttachment,
+  type CertificateConfig,
+} from '../lib/certificateRenderer';
+import { CertificateStudio } from '../components/CertificateStudio';
 import {
   ALL_ATTENDANCE_DAY_OPTIONS,
   WORKSHOPS,
@@ -98,6 +105,10 @@ export function AdminEmailsPage() {
   const [config, setConfig] = useState<EmailDesignConfig>(DEFAULT_EMAIL_CONFIG);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [previewRecipientId, setPreviewRecipientId] = useState<string>('sample');
+
+  // --- Personalized Certificate Studio ---
+  const [attachCertificate, setAttachCertificate] = useState(false);
+  const [certConfig, setCertConfig] = useState<CertificateConfig>(DEFAULT_CERTIFICATE_CONFIG);
 
   // --- Test Email ---
   const [testEmailTo, setTestEmailTo] = useState('');
@@ -338,6 +349,21 @@ export function AdminEmailsPage() {
 
     setSendingTest(true);
     const rendered = renderPersonalizedEmail(config, previewRecipient);
+    let attachments: Array<{
+      filename: string;
+      contentBase64: string;
+      contentType: 'image/jpeg' | 'image/png';
+    }> = [];
+    if (attachCertificate) {
+      const certAtt = await renderCertificateAttachment(certConfig, previewRecipient);
+      attachments = [
+        {
+          filename: certAtt.filename,
+          contentBase64: certAtt.contentBase64,
+          contentType: certAtt.contentType === 'image/png' ? 'image/png' : 'image/jpeg',
+        },
+      ];
+    }
     const res = await sendAdminEmail({
       to: target,
       subject: `[TEST] ${rendered.subject}`,
@@ -346,6 +372,7 @@ export function AdminEmailsPage() {
       senderName: senderName.trim() || 'Esperanza Club',
       senderEmail: senderEmail.trim(),
       appPassword: appPassword.replace(/\s+/g, ''),
+      attachments: attachments.length > 0 ? attachments : undefined,
     });
     setSendingTest(false);
 
@@ -419,6 +446,21 @@ export function AdminEmailsPage() {
       }));
 
       const rendered = renderPersonalizedEmail(config, recipient);
+      let attachments: Array<{
+        filename: string;
+        contentBase64: string;
+        contentType: 'image/jpeg' | 'image/png';
+      }> = [];
+      if (attachCertificate) {
+        const certAtt = await renderCertificateAttachment(certConfig, recipient);
+        attachments = [
+          {
+            filename: certAtt.filename,
+            contentBase64: certAtt.contentBase64,
+            contentType: certAtt.contentType === 'image/png' ? 'image/png' : 'image/jpeg',
+          },
+        ];
+      }
       const res = await sendAdminEmail({
         to: recipient.email,
         subject: rendered.subject,
@@ -427,6 +469,7 @@ export function AdminEmailsPage() {
         senderName: senderName.trim() || 'Esperanza Club',
         senderEmail: senderEmail.trim(),
         appPassword: appPassword.replace(/\s+/g, ''),
+        attachments: attachments.length > 0 ? attachments : undefined,
       });
 
       if (res.ok) {
@@ -1218,6 +1261,17 @@ export function AdminEmailsPage() {
                   </div>
                 </div>
               </section>
+
+              {/* 2D. PERSONALIZED CERTIFICATE BUILDER (SAME WINDOW) */}
+              <CertificateStudio
+                enabled={attachCertificate}
+                onToggleEnabled={setAttachCertificate}
+                config={certConfig}
+                onChange={setCertConfig}
+                previewRecipient={previewRecipient}
+                lang={lang}
+                onApplyThankYouPreset={() => applyPreset('certificate-thanks')}
+              />
             </div>
 
             {/* RIGHT COLUMN (STICKY): LIVE PREVIEW + TEST EMAIL + ANTI-SPAM BROADCAST */}
@@ -1361,6 +1415,17 @@ export function AdminEmailsPage() {
 
                 {/* Anti-Spam Delay & Manual Broadcast */}
                 <div className="pt-4">
+                  {attachCertificate && (
+                    <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#2F92D0]/45 bg-[#2F92D0]/12 px-3 py-2 text-xs font-medium text-[#8FD0F8]">
+                      <Award className="h-4 w-4 shrink-0" />
+                      <span>
+                        {isAr
+                          ? 'سيتم إرفاق شهادة تقدير مخصصة (JPG) مع كل بريد إلكتروني.'
+                          : 'Each email will include a personalized Certificate of Appreciation (JPG).'}
+                      </span>
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
                       <Clock className="h-4 w-4 text-[#D46D77]" />

@@ -57,8 +57,8 @@ Deno.serve(async (req: Request) => {
   }
 
   const contentLength = Number(req.headers.get('content-length') ?? '0');
-  if (contentLength > 150_000) {
-    return jsonRes({ error: 'Email payload too large (max 150 KB)' }, 413, headers);
+  if (contentLength > 4_000_000) {
+    return jsonRes({ error: 'Email payload too large (max 4 MB)' }, 413, headers);
   }
 
   const authHeader = req.headers.get('authorization');
@@ -149,6 +149,35 @@ Deno.serve(async (req: Request) => {
 
   const safeFromName = senderName.replace(/["\\]/g, '');
 
+  // Optional base64 attachments (e.g. personalized workshop certificate JPEG/PNG)
+  const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
+  const safeAttachments: Array<{
+    filename: string;
+    content: string;
+    encoding: 'base64';
+    contentType: string;
+  }> = [];
+
+  for (const item of rawAttachments.slice(0, 2)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const rawName = cleanHeaderText(rec.filename, 120).replace(/[^A-Za-z0-9._-]/g, '_');
+    const contentBase64 = typeof rec.contentBase64 === 'string' ? rec.contentBase64 : '';
+    const contentType =
+      rec.contentType === 'image/png' || rec.contentType === 'image/jpeg'
+        ? rec.contentType
+        : 'image/jpeg';
+
+    if (rawName && contentBase64.length > 0 && contentBase64.length <= 3_500_000) {
+      safeAttachments.push({
+        filename: rawName,
+        content: contentBase64,
+        encoding: 'base64',
+        contentType,
+      });
+    }
+  }
+
   try {
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
@@ -170,6 +199,7 @@ Deno.serve(async (req: Request) => {
       subject,
       text: text || subject,
       html,
+      attachments: safeAttachments.length > 0 ? safeAttachments : undefined,
     });
 
     // Audit log (NEVER logs appPassword or full email body)
@@ -180,6 +210,7 @@ Deno.serve(async (req: Request) => {
         to,
         from: senderEmail,
         subject,
+        attachments_count: safeAttachments.length,
         message_id: info.messageId ?? null,
       },
     });

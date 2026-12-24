@@ -260,6 +260,12 @@ export async function restoreRegistration(record: RegistrationRecord): Promise<v
   });
 }
 
+export interface EmailAttachmentPayload {
+  filename: string;
+  contentBase64: string;
+  contentType: 'image/jpeg' | 'image/png';
+}
+
 export interface SendAdminEmailInput {
   to: string;
   subject: string;
@@ -268,6 +274,7 @@ export interface SendAdminEmailInput {
   senderName: string;
   senderEmail: string;
   appPassword: string;
+  attachments?: EmailAttachmentPayload[];
 }
 
 export async function sendAdminEmail(
