@@ -108,6 +108,7 @@ export function AdminEmailsPage() {
 
   // --- Personalized Certificate Studio ---
   const [attachCertificate, setAttachCertificate] = useState(false);
+  const [certificateOnly, setCertificateOnly] = useState(false);
   const [certConfig, setCertConfig] = useState<CertificateConfig>(DEFAULT_CERTIFICATE_CONFIG);
 
   // --- Test Email ---
@@ -322,12 +323,35 @@ export function AdminEmailsPage() {
         ? 'يرجى إدخال كلمة مرور تطبيق Google (16 حرفاً).'
         : 'Enter your 16-character Google App Password.';
     }
-    if (!config.subject.trim() || !config.body.trim()) {
+    if (!certificateOnly && (!config.subject.trim() || !config.body.trim())) {
       return isAr
         ? 'يرجى كتابة عنوان الرسالة والمحتوى قبل الإرسال.'
         : 'Subject and message body are required.';
     }
     return null;
+  };
+
+  const buildOutboundEmail = (recipient: RegistrationRecord) => {
+    if (certificateOnly) {
+      const workshopName = getWorkshopShort(recipient.workshop_id);
+      const subject = config.subject.trim()
+        ? renderPersonalizedEmail(config, recipient).subject
+        : isAr
+          ? `شهادتك من نادي إسبيرانزا — ${workshopName}`
+          : `Your Esperanza Club Certificate — ${workshopName}`;
+      return {
+        subject,
+        text: isAr
+          ? `مرفق شهادة التقدير الخاصة بك (${recipient.registration_code}).`
+          : `Your Certificate of Appreciation is attached (${recipient.registration_code}).`,
+        html: `<!DOCTYPE html><html lang="${isAr ? 'ar' : 'en'}" dir="${isAr ? 'rtl' : 'ltr'}"><body style="margin:0;padding:16px;font-family:Arial,sans-serif;color:#18181b;font-size:14px;">${
+          isAr
+            ? `مرفق شهادة التقدير الخاصة بك من نادي إسبيرانزا.`
+            : `Please find your Esperanza Club Certificate of Appreciation attached.`
+        }</body></html>`,
+      };
+    }
+    return renderPersonalizedEmail(config, recipient);
   };
 
   // --- Send Single Test Email ---
@@ -348,7 +372,7 @@ export function AdminEmailsPage() {
     }
 
     setSendingTest(true);
-    const rendered = renderPersonalizedEmail(config, previewRecipient);
+    const rendered = buildOutboundEmail(previewRecipient);
     let attachments: Array<{
       filename: string;
       contentBase64: string;
@@ -445,7 +469,7 @@ export function AdminEmailsPage() {
         [recipient.id]: { status: 'sending' },
       }));
 
-      const rendered = renderPersonalizedEmail(config, recipient);
+      const rendered = buildOutboundEmail(recipient);
       let attachments: Array<{
         filename: string;
         contentBase64: string;
@@ -1265,12 +1289,23 @@ export function AdminEmailsPage() {
               {/* 2D. PERSONALIZED CERTIFICATE BUILDER (SAME WINDOW) */}
               <CertificateStudio
                 enabled={attachCertificate}
-                onToggleEnabled={setAttachCertificate}
+                onToggleEnabled={(next) => {
+                  setAttachCertificate(next);
+                  if (!next) setCertificateOnly(false);
+                }}
+                certificateOnly={certificateOnly}
+                onToggleCertificateOnly={(next) => {
+                  setCertificateOnly(next);
+                  if (next) setAttachCertificate(true);
+                }}
                 config={certConfig}
                 onChange={setCertConfig}
                 previewRecipient={previewRecipient}
                 lang={lang}
-                onApplyThankYouPreset={() => applyPreset('certificate-thanks')}
+                onApplyThankYouPreset={() => {
+                  setCertificateOnly(false);
+                  applyPreset('certificate-thanks');
+                }}
               />
             </div>
 
@@ -1419,9 +1454,13 @@ export function AdminEmailsPage() {
                     <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#2F92D0]/45 bg-[#2F92D0]/12 px-3 py-2 text-xs font-medium text-[#8FD0F8]">
                       <Award className="h-4 w-4 shrink-0" />
                       <span>
-                        {isAr
-                          ? 'سيتم إرفاق شهادة تقدير مخصصة (JPG) مع كل بريد إلكتروني.'
-                          : 'Each email will include a personalized Certificate of Appreciation (JPG).'}
+                        {certificateOnly
+                          ? isAr
+                            ? 'وضع الشهادة فقط: سيتم إرسال الشهادة المخصصة (JPG) دون نص بريد طويل.'
+                            : 'Certificate-Only Mode: sends only the personalized Certificate (JPG).'
+                          : isAr
+                            ? 'سيتم إرفاق شهادة تقدير مخصصة (JPG) مع كل بريد إلكتروني.'
+                            : 'Each email will include a personalized Certificate of Appreciation (JPG).'}
                       </span>
                     </div>
                   )}

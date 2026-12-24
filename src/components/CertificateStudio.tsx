@@ -20,6 +20,8 @@ import type { Language, RegistrationRecord } from '../types/workshop';
 interface CertificateStudioProps {
   enabled: boolean;
   onToggleEnabled: (enabled: boolean) => void;
+  certificateOnly: boolean;
+  onToggleCertificateOnly: (certOnly: boolean) => void;
   config: CertificateConfig;
   onChange: (next: CertificateConfig) => void;
   previewRecipient: RegistrationRecord;
@@ -39,6 +41,8 @@ const CERT_MERGE_TAGS = ['{{workshop}}', '{{date}}', '{{full_name}}', '{{code}}'
 export function CertificateStudio({
   enabled,
   onToggleEnabled,
+  certificateOnly,
+  onToggleCertificateOnly,
   config,
   onChange,
   previewRecipient,
@@ -245,6 +249,47 @@ export function CertificateStudio({
 
       {enabled && (
         <div className="mt-5 space-y-5">
+          {/* Certificate-Only Mode Toggle */}
+          <label
+            htmlFor="certificateOnlyToggle"
+            className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors ${
+              certificateOnly
+                ? 'border-[#2F92D0]/65 bg-[#2F92D0]/15'
+                : 'border-white/10 bg-black/35 hover:border-white/25'
+            }`}
+          >
+            <div>
+              <span className="block text-xs font-semibold text-white">
+                {isAr ? 'إرسال الشهادة فقط (بدون رسالة طويلة)' : 'Send Certificate Only'}
+              </span>
+              <span className="block text-[11px] text-zinc-400">
+                {isAr
+                  ? 'يرسل الشهادة المخصصة كمرفق مع عنوان مختصر فقط دون محتوى بريد إضافي.'
+                  : 'Sends only the personalized certificate attachment with a minimal subject line.'}
+              </span>
+            </div>
+            <input
+              id="certificateOnlyToggle"
+              data-testid="certificate-only-toggle"
+              type="checkbox"
+              checked={certificateOnly}
+              onChange={(e) => onToggleCertificateOnly(e.target.checked)}
+              className="sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className={`relative flex h-5.5 w-10 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-200 ${
+                certificateOnly ? 'border-[#2F92D0] bg-[#2F92D0]' : 'border-white/20 bg-white/10'
+              }`}
+            >
+              <span
+                className={`h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                  certificateOnly ? 'translate-x-4.5 rtl:-translate-x-4.5' : 'translate-x-0'
+                }`}
+              />
+            </span>
+          </label>
+
           {/* Quick Action Row */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2.5">
             <p className="flex items-center gap-1.5 text-xs text-zinc-300">
